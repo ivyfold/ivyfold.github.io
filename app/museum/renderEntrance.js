@@ -14,13 +14,12 @@ export function projectIcon(index, position, width, height, iconCount) {
   const perspective = 2 / (3 - depth);
   const isNarrow = width <= 700;
   const size = isNarrow ? Math.min(width * .43, height * .255) : Math.min(width * .235, height * .353);
-  // Offset the far tile so it remains visible behind the front display.
-  const backRow = iconCount > 3 ? Math.max(0, -depth) ** 2 : 0;
   const narrowSpread = iconCount > 3 ? .340 : .382;
-  const backOffset = isNarrow ? .225 : .151;
+  const frontY = height * (isNarrow ? .674 : .701);
+  const verticalTravel = Math.min(height * (isNarrow ? .196 : .274), size * .95);
   return {
-    x: width * (.5 + Math.sin(angle) * (isNarrow ? narrowSpread : .55 * perspective) + backOffset * backRow),
-    y: height * ((isNarrow ? .478 + .196 * perspective : .427 + .274 * perspective) - .012 * backRow),
+    x: width * (.5 + Math.sin(angle) * (isNarrow ? narrowSpread : .55 * perspective)),
+    y: frontY - verticalTravel * (1 - perspective),
     scale: size * perspective,
     depth,
     yaw: -Math.sin(angle) * .56,
@@ -52,7 +51,7 @@ function tileFace(shape) {
   return geometry;
 }
 
-function floorShadow() {
+function floorShadowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d");
@@ -64,9 +63,7 @@ function floorShadow() {
   ctx.fillRect(0, 0, 256, 256);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({
-    map, transparent: true, depthWrite: false, toneMapped: false, opacity: .82,
-  });
+  return map;
 }
 
 export function renderEntrance(canvas, apps, onFallback) {
@@ -122,8 +119,11 @@ export function renderEntrance(canvas, apps, onFallback) {
     [.527, .114], [.507, .127], [0, .127],
   ].map(([radius, height]) => new THREE.Vector2(radius, height)), 96);
   const shadowGeometry = new THREE.PlaneGeometry(1.95, .24);
-  const shadow = floorShadow();
+  const shadowMap = floorShadowTexture();
   const displays = apps.map(app => {
+    const shadow = new THREE.MeshBasicMaterial({
+      map: shadowMap, transparent: true, depthWrite: false, toneMapped: false, opacity: .82,
+    });
     const group = new THREE.Group();
     const object = new THREE.Group();
     const side = new THREE.MeshStandardMaterial({
@@ -151,18 +151,20 @@ export function renderEntrance(canvas, apps, onFallback) {
     object.position.y = .637;
     group.add(base, object, support, contact);
     scene.add(group);
-    return { group, object };
+    return { group, object, shadow };
   });
   const targets = displays.flatMap(({ object }) => object.children);
 
   function paint() {
     pending = 0;
     if (destroyed || !width || !height) return;
-    displays.forEach(({ group, object }, index) => {
+    displays.forEach(({ group, object, shadow }, index) => {
       const pose = projectIcon(index, position, width, height, apps.length);
       group.position.set(pose.x - width / 2, height / 2 - pose.y + pose.scale * .106, pose.depth * 2 * width);
       group.scale.setScalar(pose.scale);
       object.rotation.y = pose.yaw;
+      // The rear pedestal is occluded, including its offset floor shadow.
+      shadow.opacity = .82 * THREE.MathUtils.smoothstep(pose.depth, -1, -.94);
     });
     renderer.render(scene, camera);
     painted = true;
