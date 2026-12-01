@@ -1,22 +1,26 @@
 import * as THREE from "three";
 import { asset } from "./museum.js";
 
-const turn = 2 * Math.PI / 3;
 const bodyColors = {
   leafia: "#e8d5ad",
   studyseed: "#d4a271",
   widgetgame: "#403171",
+  loadnote: "#91472d",
 };
 
-export function projectIcon(index, position, width, height) {
-  const angle = (index - position) * turn;
+export function projectIcon(index, position, width, height, iconCount) {
+  const angle = (index - position) * (2 * Math.PI / iconCount);
   const depth = Math.cos(angle);
   const perspective = 2 / (3 - depth);
   const isNarrow = width <= 700;
   const size = isNarrow ? Math.min(width * .43, height * .255) : Math.min(width * .235, height * .353);
+  // Offset the far tile so it remains visible behind the front display.
+  const backRow = iconCount > 3 ? Math.max(0, -depth) ** 2 : 0;
+  const narrowSpread = iconCount > 3 ? .340 : .382;
+  const backOffset = isNarrow ? .225 : .151;
   return {
-    x: width * (.5 + Math.sin(angle) * (isNarrow ? .382 : .55 * perspective)),
-    y: height * (isNarrow ? .478 + .196 * perspective : .427 + .274 * perspective),
+    x: width * (.5 + Math.sin(angle) * (isNarrow ? narrowSpread : .55 * perspective) + backOffset * backRow),
+    y: height * ((isNarrow ? .478 + .196 * perspective : .427 + .274 * perspective) - .012 * backRow),
     scale: size * perspective,
     depth,
     yaw: -Math.sin(angle) * .56,
@@ -123,10 +127,10 @@ export function renderEntrance(canvas, apps, onFallback) {
     const group = new THREE.Group();
     const object = new THREE.Group();
     const side = new THREE.MeshStandardMaterial({
-      color: bodyColors[app.id], roughness: .29, metalness: .16,
+      color: bodyColors[app.id] ?? "#d4b796", roughness: .29, metalness: .16,
     });
     const art = new THREE.MeshBasicMaterial({
-      map: texture(app.id + "-icon.png"), toneMapped: false,
+      map: texture(app.entranceIcon ?? app.id + "-icon.png"), toneMapped: false,
     });
     const base = new THREE.Mesh(plinth, stone);
     base.rotation.x = .22;
@@ -155,7 +159,7 @@ export function renderEntrance(canvas, apps, onFallback) {
     pending = 0;
     if (destroyed || !width || !height) return;
     displays.forEach(({ group, object }, index) => {
-      const pose = projectIcon(index, position, width, height);
+      const pose = projectIcon(index, position, width, height, apps.length);
       group.position.set(pose.x - width / 2, height / 2 - pose.y + pose.scale * .106, pose.depth * 2 * width);
       group.scale.setScalar(pose.scale);
       object.rotation.y = pose.yaw;

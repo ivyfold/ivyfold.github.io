@@ -38,6 +38,15 @@
   --exhibit-edge: #bb9663;
 }
 
+.exhibit-overview[data-app="loadnote"] {
+  --exhibit-background: #252c21;
+  --exhibit-text: #f9f2df;
+  --exhibit-muted: #dddcc6;
+  --exhibit-action: #efe7ce;
+  --exhibit-edge: #b5aa82;
+  --exhibit-shelf-clearance: 10%;
+}
+
 .exhibit-overview::backdrop { background: #16100cbd; }
 
 .exhibit-overview-layout {

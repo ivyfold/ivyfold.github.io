@@ -17,16 +17,12 @@ type RouteParams = {
 
 const routeSegments = [
   [],
-  ["apps", "leafia"],
-  ["apps", "widgetplay"],
-  ["apps", "studyseed"],
-  ["support", "leafia"],
-  ["support", "widgetplay"],
-  ["support", "studyseed"],
-  ["privacy", "leafia"],
-  ["privacy", "widgetplay"],
-  ["terms", "leafia"],
-  ["terms", "widgetplay"],
+  ...Object.values(apps).flatMap((app) => [
+    ["apps", app.slug],
+    ["support", app.slug],
+    ...(app.privacy ? [["privacy", app.slug]] : []),
+    ...(app.terms ? [["terms", app.slug]] : []),
+  ]),
 ];
 
 export function generateStaticParams() {
@@ -55,8 +51,8 @@ function pageIdentity(language: Language, segments: string[]) {
     return {
       title: `${app.name} ${isJapanese ? "サポート" : "Support"} — ${siteConfig.siteName}`,
       description: isJapanese
-        ? `${app.name}のよくある質問、購入復元、データ管理に関するサポート情報です。`
-        : `Support for ${app.name}, including common questions, purchase restoration and data management.`,
+        ? `${app.name}の使い方やよくある質問をご案内します。`
+        : `Find help using ${app.name} and answers to common questions.`,
     };
   }
   if (section === "privacy" || section === "terms") {

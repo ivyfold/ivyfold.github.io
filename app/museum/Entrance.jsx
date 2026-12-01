@@ -1,12 +1,16 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { exhibitionAnchor } from "./gallery-path.js";
 import { asset } from "./museum.js";
 import { projectIcon, renderEntrance } from "./renderEntrance.js";
 import { useIconOrbit } from "./useIconOrbit.js";
 import "./Entrance.css";
 
+const entranceOrder = { leafia: 0, studyseed: 1, widgetgame: 2 };
+const entranceRank = ({ id }) => entranceOrder[id] ?? Number.MAX_SAFE_INTEGER;
+
 export function Entrance({ gallery, copy, alternateLanguagePath }) {
-  const apps = useMemo(() => [gallery[0], gallery[2], gallery[1]], [gallery]);
+  const apps = useMemo(() => [...gallery].sort((a, b) => entranceRank(a) - entranceRank(b)), [gallery]);
   const canvas = useRef(null);
   const engine = useRef(null);
   const tiles = useRef(null);
@@ -19,7 +23,7 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     Array.from(stage.children).forEach((icon, i) => {
-      const view = projectIcon(i, position, width, height);
+      const view = projectIcon(i, position, width, height, apps.length);
       icon.style.left = view.x + "px";
       icon.style.top = (view.y - (fallback ? 0 : view.scale * .243)) + "px";
       icon.style.width = view.scale + "px";
@@ -39,11 +43,12 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
     if (appIndex >= 0) select(appIndex);
   }
 
-  const { index, dragging, pointer, move, select } = useIconOrbit(position => {
+  const { index, dragging, pointer, move, select } = useIconOrbit(apps.length, position => {
     pose.current = position;
     engine.current?.setPosition(position);
     placeIconTargets(position);
   }, { hitTest: hitIcon, onTap: selectApp });
+  const activeApp = apps[index];
 
   useEffect(() => {
     if (fallback) return;
@@ -61,7 +66,7 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
     observer.observe(tiles.current);
     update();
     return () => observer.disconnect();
-  }, [fallback]);
+  }, [apps, fallback]);
 
   function keyboard(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -93,7 +98,7 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
       </header>
       <div className="ivy-orbit" role="group" aria-roledescription="カルーセル" aria-label={copy.carouselLabel}
         aria-describedby="ivy-swipe-hint" tabIndex="0" onKeyDown={keyboard} data-dragging={dragging}
-        data-current-app={apps[index].id} {...pointer}
+        data-current-app={activeApp.id} {...pointer}
         onPointerMove={(event) => {
           pointer.onPointerMove(event);
           if (event.pointerType === "mouse" && !dragging) {
@@ -111,12 +116,14 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
               aria-label={app.name} aria-pressed={appIndex === index} onClick={(event) => {
                 if (event.detail === 0) selectApp(app.id);
               }}>
-              {fallback && <img src={asset(app.id + "-icon.png")} alt="" draggable="false" />}
+              {fallback && <img src={asset(app.entranceIcon ?? app.id + "-icon.png")} alt="" draggable="false" />}
             </button>
           ))}
         </div>
         <div className="ivy-actions">
-          <h2 className="ivy-app-name" aria-live="polite" aria-atomic="true">{apps[index].name}</h2>
+          <h2 className="ivy-app-name" aria-live="polite" aria-atomic="true">
+            <a href={"#" + exhibitionAnchor(activeApp)}>{activeApp.name}</a>
+          </h2>
           <nav className="ivy-swipe" aria-label={copy.carouselLabel}>
             <button type="button" aria-label={copy.previous} onClick={() => move(-1)}>
               <ChevronLeft aria-hidden="true" strokeWidth={1.6} />

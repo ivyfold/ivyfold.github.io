@@ -60,8 +60,25 @@ const gallery = [
       { image: "studyseed-calendar.jpg", title: "読書カレンダー", caption: "読んだ日を振り返る", description: "カレンダーで、読書をした日を振り返れます。" },
     ],
   },
+  {
+    id: "loadnote",
+    name: "LoadNote",
+    summary: "重量と回数を残す筋トレノート",
+    overviewDescription: "いつもの種目はテンプレートで呼び出し、過去の記録はカレンダーで振り返れます。",
+    entranceIcon: "loadnote-display-icon.webp",
+    displayBackground: "loadnote-exhibit-stage.webp",
+    phone: "loadnote-home.jpg",
+    frames: [
+      { image: "loadnote-log.jpg", title: "今日の記録", caption: "今日のセットを一覧で確認", description: "記録したセットの重量と回数を、種目ごとに確認できます。" },
+      { image: "loadnote-exercise.jpg", title: "種目を選ぶ", caption: "トレーニング種目を探す", description: "記録したいトレーニング種目を一覧から選べます。" },
+      { image: "loadnote-templates.jpg", title: "テンプレート", caption: "いつものメニューを呼び出す", description: "よく使う種目の組み合わせを保存し、記録するときに呼び出せます。" },
+      { image: "loadnote-calendar.jpg", title: "カレンダー", caption: "鍛えた日を振り返る", description: "記録した日をカレンダーで選んで、その日のトレーニングを振り返れます。" },
+      { image: "loadnote-history.jpg", title: "過去のトレーニング", caption: "記録したセットを見返す", description: "過去のトレーニングを開いて、種目ごとの重量と回数を確認できます。" },
+    ],
+  },
 ];
 
+export const exhibitCount = gallery.length;
 
 export function galleryFor(language, profiles) {
   return gallery.map((room) => {

@@ -1,8 +1,9 @@
 import leafiaLegal from "./leafia-legal.json";
 import { studySeed } from "./studyseed-data";
+import { loadNote } from "./loadnote-data";
 
 export type Language = "ja" | "en";
-export type AppSlug = "leafia" | "widgetplay" | "studyseed";
+export type AppSlug = "leafia" | "widgetplay" | "studyseed" | "loadnote";
 
 export type LocalizedText = Record<Language, string>;
 
@@ -62,12 +63,12 @@ export const siteConfig = {
     ja: {
       title: "iPhoneアプリの作品集",
       description:
-        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ホーム画面のミニゲーム、読書の記録。作ったアプリを、小さな美術館に並べました。",
+        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ホーム画面のミニゲーム、読書や筋トレの記録。作ったアプリを、小さな美術館に並べました。",
     },
     en: {
       title: "A collection of iPhone apps",
       description:
-        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, Home Screen games, and reading logs.",
+        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, Home Screen games, reading, and workout logs.",
     },
   },
 };
@@ -548,6 +549,7 @@ export const apps: Record<AppSlug, AppProfile> = {
     terms: widgetTerms,
   },
   studyseed: studySeed,
+  loadnote: loadNote,
 };
 
 export const supportedLanguages: Language[] = ["ja", "en"];
@@ -557,5 +559,5 @@ export function isLanguage(value: string): value is Language {
 }
 
 export function isAppSlug(value: string): value is AppSlug {
-  return value === "leafia" || value === "widgetplay" || value === "studyseed";
+  return Object.hasOwn(apps, value);
 }

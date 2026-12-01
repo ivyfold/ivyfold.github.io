@@ -154,6 +154,16 @@
   letter-spacing: .012em;
 }
 
+.ivy-app-name a {
+  pointer-events: auto;
+  text-underline-offset: .12em;
+}
+
+.ivy-app-name a:hover,
+.ivy-app-name a:focus-visible {
+  text-decoration: underline;
+}
+
 .ivy-swipe {
   display: flex;
   align-items: center;

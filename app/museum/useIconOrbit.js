@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-const iconCount = 3;
 const dragThreshold = 7;
 const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(value, maximum));
-const selectionAt = (position) => ((Math.round(position) % iconCount) + iconCount) % iconCount;
+const selectionAt = (position, iconCount) => ((Math.round(position) % iconCount) + iconCount) % iconCount;
 
-export function useIconOrbit(onPose, { hitTest, onTap } = {}) {
+export function useIconOrbit(iconCount, onPose, { hitTest, onTap } = {}) {
   const [index, setIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
   const pose = useRef(onPose);
@@ -29,7 +28,7 @@ export function useIconOrbit(onPose, { hitTest, onTap } = {}) {
     const state = orbit.current;
     state.position = position;
     pose.current(position);
-    const selected = selectionAt(position);
+    const selected = selectionAt(position, iconCount);
     if (selected !== state.activeIndex) {
       state.activeIndex = selected;
       setIndex(selected);

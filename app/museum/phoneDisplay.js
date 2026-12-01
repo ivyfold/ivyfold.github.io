@@ -23,6 +23,11 @@ const palettes = {
     name: "#48301d", lead: "#745039", shadow: "#321b13a8",
     wallpaper: { focusX: .66, tint: "#29170eb0", name: "#fff6e8", lead: "#fff0d7" },
   },
+  loadnote: {
+    top: "#f2e9d6", bottom: "#d3d3b9", glow: "#fbf3e0",
+    name: "#273329", lead: "#495640", shadow: "#131a135e",
+    wallpaper: { focusX: .8, tint: "#17271ad9", name: "#fff5dd", lead: "#f0ebd5" },
+  },
 };
 
 function breakPoints(text) {

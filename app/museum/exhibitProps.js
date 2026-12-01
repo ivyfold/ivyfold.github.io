@@ -106,3 +106,27 @@ export function makeBooksProp(texture) {
   }
   return exhibit;
 }
+
+export function makeDumbbellProp(texture) {
+  const exhibit = new THREE.Group();
+  exhibit.name = "Hex dumbbell";
+  const grain = texture("prop-console-grain.webp");
+  const rubber = new THREE.MeshStandardMaterial({
+    color: "#333832", roughness: .84, bumpMap: grain, bumpScale: .002,
+  });
+  const steel = new THREE.MeshStandardMaterial({
+    color: "#aaa9a2", metalness: .85, roughness: .37, bumpMap: grain, bumpScale: .004,
+  });
+  const weights = new THREE.CylinderGeometry(.143, .143, .13, 6);
+  for (const x of [-.235, .235]) {
+    const weight = new THREE.Mesh(weights, rubber);
+    weight.rotation.z = Math.PI / 2;
+    weight.position.set(x, .125, 0);
+    exhibit.add(weight);
+  }
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .43, 24), steel);
+  handle.rotation.z = Math.PI / 2;
+  handle.position.y = .125;
+  exhibit.add(handle);
+  return exhibit;
+}

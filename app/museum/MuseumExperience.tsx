@@ -26,7 +26,7 @@ type MuseumArtwork = {
   description: string;
   room: { name: string; slug: string; summary: string; store: string | null; detailsPath: string };
 };
-type MuseumAppId = "leafia" | "widgetgame" | "studyseed";
+type MuseumAppId = "leafia" | "widgetgame" | "studyseed" | "loadnote";
 type GuideKind = "support" | "privacy" | "terms";
 type MuseumModal =
   | { type: "artwork"; artwork: MuseumArtwork }

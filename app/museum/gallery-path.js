@@ -1,7 +1,14 @@
+import { exhibitCount } from "./museum.js";
+
 const radius = 27;
+const exhibitSpacing = 13.05;
+
+export const start = 1.65;
+export const courtyardStart = start + (exhibitCount - 1) * exhibitSpacing + 15.95;
+export const finish = courtyardStart + 3.94;
 
 export const path = {
-  length: 48,
+  length: finish + .36,
   sample(distance) {
     const angle = distance / radius;
     return {
@@ -11,16 +18,13 @@ export const path = {
   },
 };
 
-export const start = 1.65;
-export const courtyardStart = 43.7;
-export const finish = 47.64;
 export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 export const distanceLabel = (value) => String(value.toFixed(3));
 export const exhibitionAnchor = (room) => "exhibition-" + room.slug;
 
 export function createRooms(gallery) {
   return gallery.map((room, i) => {
-    const startAt = start + i * 13.05;
+    const startAt = start + i * exhibitSpacing;
     const phone = startAt + 3.50;
     return {
       ...room, phoneAt: phone, startAt,

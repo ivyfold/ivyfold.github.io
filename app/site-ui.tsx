@@ -223,11 +223,13 @@ export function HomePage({ language }: { language: Language }) {
           leafia: museumProfile(apps.leafia, language),
           widgetgame: museumProfile(apps.widgetplay, language),
           studyseed: museumProfile(apps.studyseed, language),
+          loadnote: museumProfile(apps.loadnote, language),
         }}
         documents={{
           leafia: museumDocuments(apps.leafia, language),
           widgetgame: museumDocuments(apps.widgetplay, language),
           studyseed: museumDocuments(apps.studyseed, language),
+          loadnote: museumDocuments(apps.loadnote, language),
         }}
       />
     </main>

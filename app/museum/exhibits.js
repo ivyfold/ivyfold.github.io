@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { place } from "./gallery-path.js";
 import { appOverview, guideLinks } from "./museum.js";
-import { makeBooksProp, makeGameProp } from "./exhibitProps.js";
+import { makeBooksProp, makeDumbbellProp, makeGameProp } from "./exhibitProps.js";
 import { makePlantProp } from "./pedestalPlant.js";
 import { createPhoneDisplay } from "./phoneDisplay.js";
 
@@ -24,6 +24,7 @@ const pedestalProps = {
   leafia: makePlantProp,
   widgetgame: makeGameProp,
   studyseed: makeBooksProp,
+  loadnote: makeDumbbellProp,
 };
 
 function drawExpandIcon(ctx, x, y, size) {
@@ -303,7 +304,8 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     mesh(station, body, brass, .18, phoneCenter, -.070).castShadow = true;
     mesh(station, new THREE.ShapeGeometry(phoneShape, 12), dark, .18, phoneCenter, .061).scale.set(1.006, 1.004, 1);
     const display = createPhoneDisplay(room,
-      texture(`${room.slug}-display-icon.webp`), texture(`${room.slug}-display-background.webp`));
+      texture(`${room.slug}-display-icon.webp`),
+      texture(room.displayBackground ?? `${room.slug}-display-background.webp`));
     phoneDisplays.push(display);
     const phone = mesh(station, glass, new THREE.MeshBasicMaterial({
       map: display.texture, toneMapped: false,

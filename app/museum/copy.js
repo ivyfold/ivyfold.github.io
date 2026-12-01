@@ -5,7 +5,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop エントランス",
     title: "iPhoneアプリの作品集",
     catchphrase: "日常を少し楽しくする、iPhoneアプリ。",
-    introPhrases: ["観葉植物のお世話、", "ホーム画面のミニゲーム、", "読書の記録。"],
+    introPhrases: ["観葉植物のお世話、", "ホーム画面のミニゲーム、", "読書や筋トレの記録。"],
     introEnd: "作ったアプリを、小さな美術館に並べました。",
     carouselLabel: "アプリアイコンの展示",
     swipeHint: "左右にスワイプして選ぶ",
@@ -38,7 +38,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop entrance",
     title: "An iPhone app collection",
     catchphrase: "iPhone apps that make everyday life a little more fun.",
-    introPhrases: ["Plant care, ", "Home Screen mini-games, ", "and a reading journal."],
+    introPhrases: ["Plant care, ", "Home Screen mini-games, ", "and journals for reading and workouts."],
     introEnd: "I made these apps and put them on display in a small museum.",
     carouselLabel: "App icon exhibit",
     swipeHint: "Swipe to browse",
@@ -82,6 +82,11 @@ export const englishApps = {
     summary: "A little study that grows with every book you read",
     displayTagline: "Grow a study by logging books",
     overviewDescription: "Log your reading and furnish a study of your own as it grows.",
+  },
+  loadnote: {
+    summary: "A workout journal for weights and reps",
+    displayTagline: "Log weights and reps",
+    overviewDescription: "Load your routine from a template and revisit past workouts in the calendar.",
   },
 };
 
@@ -160,5 +165,30 @@ export const englishFrames = {
     title: "Reading calendar",
     caption: "Look back on your reading days",
     description: "Use the calendar to revisit the days you spent reading.",
+  },
+  "loadnote-log.jpg": {
+    title: "Today's workout",
+    caption: "Review the sets you logged today",
+    description: "See the weight and reps of your recorded sets, grouped by exercise.",
+  },
+  "loadnote-exercise.jpg": {
+    title: "Choose an exercise",
+    caption: "Find your exercise",
+    description: "Choose the exercise you want to log from the list.",
+  },
+  "loadnote-templates.jpg": {
+    title: "Workout templates",
+    caption: "Load your usual routine",
+    description: "Save a group of exercises and load it when you start logging a workout.",
+  },
+  "loadnote-calendar.jpg": {
+    title: "Workout calendar",
+    caption: "Look back at workout days",
+    description: "Choose a day in the calendar to review the workout you logged.",
+  },
+  "loadnote-history.jpg": {
+    title: "Past workouts",
+    caption: "Review your recorded sets",
+    description: "Open a past workout to see the weights and reps for each exercise.",
   },
 };

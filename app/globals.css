@@ -2342,6 +2342,11 @@ body {
   background: #ede3d3;
 }
 
+.app-page-loadnote .product-hero {
+  background: #e9e7d8;
+}
+
+
 .product-name {
   margin-top: 32px;
 }
