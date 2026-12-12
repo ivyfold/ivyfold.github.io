@@ -1390,6 +1390,21 @@ summary {
   white-space: pre-line;
 }
 
+.legal-section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legal-section-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .not-found {
   display: flex;
   min-height: 70vh;

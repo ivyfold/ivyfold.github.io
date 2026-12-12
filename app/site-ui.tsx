@@ -192,7 +192,7 @@ function museumDocuments(app: AppProfile, language: Language) {
     const document = app[kind]?.[language];
     return document ? (
       <>
-        <LegalIntro language={language} document={document} />
+        <LegalIntro appSlug={app.slug} language={language} document={document} />
         <LegalContent document={document} />
       </>
     ) : null;
@@ -502,10 +502,16 @@ export function SupportPage({
   );
 }
 
-function LegalIntro({ language, document }: { language: Language; document: LegalDocument }) {
+function LegalIntro({ appSlug, language, document }: {
+  appSlug: AppProfile["slug"];
+  language: Language;
+  document: LegalDocument;
+}) {
+  // The LoadNote documents already include their own update dates.
+  const includesDate = appSlug === "loadnote";
   return (
     <>
-      <p className="legal-date">{copy[language].legalUpdated}</p>
+      {!includesDate && <p className="legal-date">{copy[language].legalUpdated}</p>}
       <p className="legal-intro">{document.introduction}</p>
     </>
   );
@@ -517,7 +523,16 @@ function LegalContent({ document }: { document: LegalDocument }) {
       {document.sections.map((section) => (
         <section key={section.title}>
           <h3>{section.title}</h3>
-          <p>{section.body}</p>
+          <div>
+            <p>{section.body}</p>
+            {section.links && (
+              <ul className="legal-section-links">
+                {section.links.map(({ href, label }) => (
+                  <li key={href}><Link href={href}>{label}</Link></li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
       ))}
     </article>
@@ -550,7 +565,7 @@ export function LegalPage({
           <span className="eyebrow">{kind.toUpperCase()}</span>
           <h1>{app.name}</h1>
           <h2>{title}</h2>
-          <LegalIntro language={language} document={document} />
+          <LegalIntro appSlug={app.slug} language={language} document={document} />
         </header>
         <LegalContent document={document} />
       </main>

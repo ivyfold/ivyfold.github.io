@@ -1,0 +1,68 @@
+{
+  "ja": {
+    "introduction": "ivy developは、iPhoneアプリ「LoadNote」で次のように情報を取り扱います。最終更新日 2026年12月12日。",
+    "sections": [
+      {
+        "title": "端末に保存する情報",
+        "body": "入力したトレーニングの日時、種目、重量、回数、セットの状態、自作種目、日ごとのメモやアプリの設定は、記録の保存と表示のために端末に保存します。アプリ内の共有操作を使うと、選択した共有先に記録やメモを送れます。"
+      },
+      {
+        "title": "iCloudバックアップ",
+        "body": "iCloudにバックアップを保存した場合や自動同期をオンにした場合、完了したセットと自作種目を、お使いのApple Accountに紐づく非公開のCloudKit領域に保存します。日ごとのメモと未完了のセットはバックアップの対象外です。自動同期をオフにすると今後の自動同期が止まり、既存のバックアップは残ります。保存先にはAppleのプライバシーポリシーが適用されます。"
+      },
+      {
+        "title": "AI連携と共有の許可",
+        "body": "対応するAIサービスを選び、LoadNoteで許可した場合、過去と今後の完了セット、種目名、部位などの種目情報をCloudflare上の連携サーバーに同期します。承認した連携先（ChatGPT、または対応環境でのMeta Muse）が、履歴の閲覧・分析のために読み取ります。日ごとのメモの共有は初期状態でオフです。別途オンにした場合に限り、過去と今後のメモがChatGPTに共有されます。Meta Museにはメモを共有しません。ChatGPTの連携ページでは、ChatGPTアカウントの識別子と暗号化した連携トークンをOpenAIのSites上で保存します。連携サーバーでは、連携の管理と保護に必要な識別子、トークンのハッシュ、通信元IPアドレスなどを処理します。"
+      },
+      {
+        "title": "連携の解除、保存期間、削除",
+        "body": "設定のAI連携画面から、連携先ごとに閲覧権限を取り消せます。メモ共有をオフにするかChatGPT連携を解除し、処理が完了すると、連携サーバー上の共有メモを削除します。同期したトレーニング記録は、連携が有効な間は閲覧のために保持します。最後の連携の解除や有効期限切れ後は不要な関連データを削除します。旧方式で端末に未反映の変更がある場合は、最終同期まで保持することがあります。削除後もシステムの復元用コピーに一時的に残る場合があります。端末上の記録やiCloudのバックアップ、各AIサービスの会話にすでに取り込まれた情報は、連携解除で削除されません。端末上の記録はLoadNoteで、会話は各AIサービスの設定で管理できます。"
+      },
+      {
+        "title": "購入と購読確認",
+        "body": "購入と決済はAppleが処理します。LoadNoteは購入の復元と特典の適用のため、StoreKitから購入状態を取得します。PlusでAI連携を利用する場合、Appleが署名した取引情報を連携サーバーへ送り、Appleのサーバーで購読状態を確認します。連携サーバーは、連携に紐づく元の取引ID、有効期限、確認日時などを保持します。カード番号などの支払い手段の情報はLoadNoteに送られません。"
+      },
+      {
+        "title": "広告と同意の設定",
+        "body": "広告の配信や同意の管理に、Google AdMobとUser Messaging Platformを使います。Googleは、広告配信・測定、不正防止、同意の管理、SDKの診断のために、IPアドレスとそれに基づくおおよその地域、端末識別子、広告の表示や操作、アプリ操作、クラッシュや性能などの診断情報を処理する場合があります。LoadNoteでは広告のパーソナライズ、パブリッシャーのファーストパーティID、SDKによる端末の位置情報の自動収集を無効にしています。筋トレ記録やメモを広告SDKに渡すことはありません。地域などに応じて表示される「設定 → 広告のプライバシー設定」から、同意の選択を変更できます。"
+      },
+      {
+        "title": "お問い合わせとデータの取扱い",
+        "body": "取扱いについての質問や、開示・訂正・削除などのご相談は、サポート窓口 leafia.app.contact@gmail.com に、件名「LoadNote プライバシー」でお送りください。お問い合わせの内容と返信先は、回答と対応に使用します。情報は本ポリシーに記載した目的に必要な期間、または法令で保存が必要な期間に限って保持します。内容を更新した場合は、このポリシーに最終更新日を表示します。"
+      }
+    ]
+  },
+  "en": {
+    "introduction": "This policy explains how ivy develop handles information in the LoadNote iPhone app. Last updated December 12, 2026.",
+    "sections": [
+      {
+        "title": "Information stored on your device",
+        "body": "LoadNote stores workout dates and times, exercises, weights, reps, set completion status, custom exercises, daily notes, and app settings on your device so it can save and display your records. When you choose to share from the app, you can send records or notes to the destination you select."
+      },
+      {
+        "title": "iCloud Backup",
+        "body": "When you save an iCloud backup or turn on automatic sync, LoadNote stores completed sets and custom exercises in a private CloudKit database tied to your Apple Account. Daily notes and unfinished sets are excluded from the backup. Turning off automatic sync stops future automatic syncing and leaves existing backups in place. Apple's privacy policy applies to the storage service."
+      },
+      {
+        "title": "AI connections and sharing permissions",
+        "body": "When you select a supported AI service and approve its connection in LoadNote, past and future completed sets and exercise details such as names and muscle groups are synced to a connection server hosted by Cloudflare. The service you approve (ChatGPT, or Meta Muse where supported) can read the records for viewing and analysis. Daily note sharing is off by default. When you turn it on separately, past and future notes are shared with ChatGPT. Meta Muse does not receive notes. The ChatGPT connection page stores a ChatGPT account identifier and encrypted connection tokens on OpenAI Sites. The connection server processes identifiers, hashes of connection tokens, and network information such as IP addresses to manage and protect connections."
+      },
+      {
+        "title": "Disconnecting, retention, and deletion",
+        "body": "You can revoke access for each service in LoadNote's AI connection settings. Once turning off note sharing or disconnecting ChatGPT has been processed, we remove synced notes from the connection server. We keep synced workouts while a connection is active. When the last connection is revoked or expires, we delete related data that is no longer needed. An older connection with changes that have yet to reach your phone may retain those changes until the final sync. Deleted data may remain temporarily in recovery copies. Disconnecting leaves your device records, iCloud backups, and information already included in AI conversations in place. Manage local records in LoadNote and conversations in the relevant AI service."
+      },
+      {
+        "title": "Purchases and subscription verification",
+        "body": "Apple processes purchases and payments. LoadNote uses StoreKit purchase status to restore purchases and enable benefits. If you use an AI connection with Plus, LoadNote sends Apple-signed transaction information to the connection server, which checks subscription status with Apple. The server retains information such as the original transaction ID, expiration date, and verification time linked to the connection. LoadNote does not receive your card number or other payment method details."
+      },
+      {
+        "title": "Ads and consent settings",
+        "body": "LoadNote uses Google AdMob and User Messaging Platform to deliver ads and manage consent. Google may process IP addresses and approximate regions derived from them, device identifiers, ad impressions and interactions, app interactions, and diagnostics such as crash and performance data. Google uses this information to deliver and measure ads, prevent fraud, manage consent, and diagnose SDK issues. LoadNote disables ad personalization, the publisher first-party ID, and automatic collection of device location by the ad SDK. The app does not send workout records or notes to the ad SDK. Where available, use Settings → Ad Privacy Settings to change your consent choices."
+      },
+      {
+        "title": "Contact and data requests",
+        "body": "For privacy questions or requests to access, correct, or delete information, email leafia.app.contact@gmail.com with the subject “LoadNote Privacy”. We use your message and reply address to respond and handle your request. We keep information for as long as needed for the purposes described here or as required by law. We update the date on this policy when its contents change."
+      }
+    ]
+  }
+}

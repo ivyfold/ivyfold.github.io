@@ -9,7 +9,11 @@ export type LocalizedText = Record<Language, string>;
 
 export type LegalDocument = {
   introduction: string;
-  sections: Array<{ title: string; body: string }>;
+  sections: Array<{
+    title: string;
+    body: string;
+    links?: Array<{ label: string; href: string }>;
+  }>;
 };
 
 export type AppProfile = {

@@ -1,0 +1,86 @@
+{
+  "ja": {
+    "introduction": "本規約は、ivy developが提供するiPhoneアプリ「LoadNote」の利用条件を定めます。最終更新日 2026年12月12日。",
+    "sections": [
+      {
+        "title": "アプリの利用許諾",
+        "body": "LoadNoteは、筋力トレーニングの記録と振り返りのためのアプリです。App Storeから入手したLoadNoteの利用許諾には、Apple標準のエンドユーザー使用許諾契約（EULA）が適用されます。本ページは、LoadNoteの各機能と購入に関する利用条件を説明します。",
+        "links": [
+          { "label": "Apple標準EULA", "href": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" }
+        ]
+      },
+      {
+        "title": "購入とサブスクリプション",
+        "body": "LoadNote Plusは月額の自動更新サブスクリプションです。広告を非表示にでき、対応するAI連携を利用できます。広告非表示の買い切りにはAI連携が含まれません。価格と請求期間は、購入を確定する前にApp Storeの購入画面で確認できます。決済はAppleが処理し、更新を停止しない限り、Plusは自動で更新されます。"
+      },
+      {
+        "title": "解約、購入の復元、返金",
+        "body": "Plusは、LoadNoteの「設定 → プランと購入 → サブスクリプションを管理」またはiPhoneのApple Accountのサブスクリプション設定から管理・解約できます。通常、解約後も支払い済みの期間は特典を利用できます。AI連携を解除したりアプリを削除したりしても、サブスクリプションは継続します。復元の対象となる購入は、購入時と同じApple Accountで「購入を復元」から確認できます。返金手続きはAppleの案内をご確認ください。",
+        "links": [
+          { "label": "Appleの解約手順", "href": "https://support.apple.com/ja-jp/118428" },
+          { "label": "Appleへの返金申請", "href": "https://support.apple.com/ja-jp/118223" }
+        ]
+      },
+      {
+        "title": "任意のAI連携",
+        "body": "対応するAIサービスを選び、LoadNoteで承認すると、連携先が同期済みの記録を読み取れます。利用できる連携先は対応状況やアカウントによって異なり、連携先の利用条件も適用されます。Plusの有効期間が終了すると、AIの履歴取得と連携サーバーへの同期が停止します。端末内の記録は引き続き利用できます。AIによる分析には誤りが含まれる場合があるため、元の記録と照らしてご利用ください。"
+      },
+      {
+        "title": "記録とプライバシー",
+        "body": "自分の記録、または利用する権限がある情報を入力・共有してください。他の利用者の記録への無断アクセスや、サービスの正常な動作を妨げる行為は禁止します。端末内の保存、iCloudバックアップ、AIへの共有、広告、および共有の取り消しについては、LoadNoteのプライバシーポリシーをご確認ください。",
+        "links": [
+          { "label": "LoadNote プライバシーポリシー", "href": "/ja/privacy/loadnote/" }
+        ]
+      },
+      {
+        "title": "規約の変更とお問い合わせ",
+        "body": "機能や法令の変更に応じて規約を更新する場合は、このページに更新日を表示します。これらの条件は、適用法令で認められる消費者の権利に影響しません。LoadNoteに関するご質問はサポートページからお問い合わせください。",
+        "links": [
+          { "label": "LoadNote サポート", "href": "/ja/support/loadnote/" }
+        ]
+      }
+    ]
+  },
+  "en": {
+    "introduction": "These terms apply to your use of LoadNote, an iPhone app provided by ivy develop. Last updated December 12, 2026.",
+    "sections": [
+      {
+        "title": "App license",
+        "body": "LoadNote helps you record and review strength training. Apple's Standard End User License Agreement (EULA) governs the license for LoadNote obtained through the App Store. This page explains the terms for using LoadNote features and making purchases.",
+        "links": [
+          { "label": "Apple Standard EULA", "href": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" }
+        ]
+      },
+      {
+        "title": "Purchases and subscriptions",
+        "body": "LoadNote Plus is a monthly auto-renewing subscription that removes ads and enables supported AI connections. The one-time Ad Removal purchase does not include AI connections. The App Store shows the price and billing period before you confirm a purchase. Apple processes payment. Plus renews automatically unless you turn off renewal."
+      },
+      {
+        "title": "Cancellation, restoration, and refunds",
+        "body": "Manage or cancel Plus in LoadNote under Settings → Plans & Purchases → Manage Subscription, or in your Apple Account subscription settings. After cancellation you can generally use your benefits through the period you've already paid for. Disconnecting an AI service or deleting the app leaves the subscription active. To restore eligible purchases, use Restore Purchases with the Apple Account you originally used. See Apple's instructions for refund requests.",
+        "links": [
+          { "label": "Apple's cancellation instructions", "href": "https://support.apple.com/en-us/118428" },
+          { "label": "Request a refund from Apple", "href": "https://support.apple.com/en-us/118223" }
+        ]
+      },
+      {
+        "title": "Optional AI connections",
+        "body": "When you choose a supported AI service and approve it in LoadNote, that service can read your synced records. Availability depends on the service and your account, and the service's own terms also apply. When your Plus subscription expires, the AI service can no longer retrieve history and syncing to the connection server stops. Your records remain available on your device. AI analysis can contain errors, so check it against your original records."
+      },
+      {
+        "title": "Your records and privacy",
+        "body": "Enter and share your own records or information you have permission to use. Accessing someone else's records without permission or disrupting the service is prohibited. See the LoadNote Privacy Policy for device storage, iCloud backup, sharing with AI services, ads, and revoking access.",
+        "links": [
+          { "label": "LoadNote Privacy Policy", "href": "/en/privacy/loadnote/" }
+        ]
+      },
+      {
+        "title": "Changes and contact",
+        "body": "If we update these terms to reflect changes in features or applicable law, we will show the updated date on this page. These terms do not affect your statutory consumer rights. Contact us through the LoadNote support page with any questions.",
+        "links": [
+          { "label": "LoadNote Support", "href": "/en/support/loadnote/" }
+        ]
+      }
+    ]
+  }
+}

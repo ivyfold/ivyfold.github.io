@@ -1,3 +1,5 @@
+import loadNotePrivacy from "./loadnote-privacy.json";
+import loadNoteTerms from "./loadnote-terms.json";
 import type { AppProfile } from "./site-data";
 
 export const loadNote: AppProfile = {
@@ -16,6 +18,8 @@ export const loadNote: AppProfile = {
   icon: "/assets/museum/loadnote-display-icon.webp",
   accent: "loadnote",
   appStoreUrl: null,
+  privacy: loadNotePrivacy,
+  terms: loadNoteTerms,
   status: { ja: "開発中・公開時期未定", en: "In development · Release date to be announced" },
   screenshotNotice: {
     ja: "開発中の画面です。掲載しているトレーニングはサンプルです。仕様は変更になる場合があります。",
