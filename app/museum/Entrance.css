@@ -124,7 +124,8 @@
   cursor: inherit;
 }
 
-.ivy-fallback img {
+.ivy-fallback img,
+.ivy-placeholder-icon {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -133,6 +134,8 @@
   box-shadow: 4px 5px 0 #7a5b3c, 13px 15px 19px #4328145d;
   pointer-events: none;
 }
+
+.ivy-placeholder-icon { background: #b78c64; }
 
 .ivy-actions {
   position: absolute;
@@ -157,6 +160,13 @@
 .ivy-app-name a {
   pointer-events: auto;
   text-underline-offset: .12em;
+}
+
+.ivy-app-name small {
+  display: inline-block;
+  margin-inline-start: .75em;
+  font: 600 .42em / 1.4 var(--ui-font);
+  white-space: nowrap;
 }
 
 .ivy-app-name a:hover,

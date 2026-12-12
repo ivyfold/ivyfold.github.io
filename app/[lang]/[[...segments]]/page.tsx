@@ -41,7 +41,7 @@ function pageIdentity(language: Language, segments: string[]) {
   const [section, appSlug] = segments;
   if (!isAppSlug(appSlug ?? "")) return null;
   const app = apps[appSlug as keyof typeof apps];
-  if (section === "apps") {
+  if (section === "apps" || (section === "support" && app.hideDetails)) {
     return {
       title: `${app.name} — ${app.tagline[language]}`,
       description: app.summary[language],

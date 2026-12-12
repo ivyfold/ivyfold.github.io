@@ -4,6 +4,7 @@ const assetRoot = "/assets/museum/";
 export const asset = (name) => assetRoot + name;
 
 export function guideLinks(room, copy) {
+  if (room.previewStatus) return [];
   return [
     { kind: "support", href: room.supportPath, label: copy.supportLink },
     { kind: "privacy", href: room.privacyPath, label: copy.privacyLink },
@@ -48,17 +49,7 @@ const gallery = [
   {
     id: "studyseed",
     name: "書斎のたね",
-    summary: "読んだ本とともに育つ書斎",
-    overviewDescription: "読書を記録するたび、本棚や家具で自分だけの書斎が育ちます。",
-    displayTagline: "読書の記録で書斎が育つ",
-    phone: "studyseed-room.jpg",
-    frames: [
-      { image: "studyseed-bookshelf.jpg", title: "わたしの本棚", caption: "好きな本を表紙で飾る", description: "好きな本を表紙で飾り、自分の本棚を整えられます。" },
-      { image: "studyseed-reading.jpg", title: "読書タイマー", caption: "読書時間を記録する", description: "書斎で読書に使った時間を記録できます。" },
-      { image: "studyseed-furniture.jpg", title: "家具の試し置き", caption: "家具を置いて見比べる", description: "家具を試し置きして、書斎の雰囲気を見比べられます。" },
-      { image: "studyseed-finished.jpg", title: "読了の記録", caption: "読んだ本を本棚に残す", description: "読み終えた本を記録し、本棚に残せます。" },
-      { image: "studyseed-calendar.jpg", title: "読書カレンダー", caption: "読んだ日を振り返る", description: "カレンダーで、読書をした日を振り返れます。" },
-    ],
+    frames: [],
   },
   {
     id: "loadnote",
@@ -84,8 +75,10 @@ export function galleryFor(language, profiles) {
   return gallery.map((room) => {
     const profile = profiles[room.id];
     const english = language === "en";
+    const { previewStatus } = profile;
     return {
       ...room,
+      previewStatus,
       name: profile.name,
       slug: profile.slug,
       detailsPath: "/" + language + "/apps/" + profile.slug,
@@ -93,9 +86,9 @@ export function galleryFor(language, profiles) {
       supportPath: profile.supportPath,
       privacyPath: profile.privacyPath,
       termsPath: profile.termsPath,
-      summary: english ? englishApps[room.id].summary : room.summary,
-      overviewDescription: english ? englishApps[room.id].overviewDescription : room.overviewDescription,
-      displayTagline: english ? englishApps[room.id].displayTagline : room.displayTagline ?? room.summary,
+      summary: previewStatus ?? (english ? englishApps[room.id].summary : room.summary),
+      overviewDescription: previewStatus ?? (english ? englishApps[room.id].overviewDescription : room.overviewDescription),
+      displayTagline: previewStatus ?? (english ? englishApps[room.id].displayTagline : room.displayTagline ?? room.summary),
       frames: english ? room.frames.map((frame) => ({ ...frame, ...englishFrames[frame.image] })) : room.frames,
     };
   });

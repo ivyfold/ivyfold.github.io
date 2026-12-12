@@ -23,35 +23,39 @@ function GalleryFallback({ rooms, copy, nextNotice, onInspect, onFollow }) {
       {rooms.map((room) => (
         <section key={room.id} id={exhibitionAnchor(room)} aria-label={room.name}>
           <h3>{room.name}</h3>
-          <button className="depth-fallback-overview" type="button" aria-haspopup="dialog"
-            onClick={() => onInspect(appOverview(room))}>
-            {copy.viewScreen} <Maximize2 className="ui-icon" aria-hidden="true" />
-          </button>
-          <a href={room.detailsPath}>{copy.details}</a>
-          <nav className="depth-fallback-guide" aria-label={room.name + " " + copy.appGuide}>
-            <ul>
-              {guideLinks(room, copy).map(({ kind, href, label }) => (
-                <li key={href}>
-                  <a href={href} aria-haspopup="dialog" onClick={(event) => onFollow(event, room.id, kind)}>
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="fallback-frames">
-            {room.frames.map((frame) => (
-              <button key={frame.image} type="button" aria-haspopup="dialog"
-                onClick={() => onInspect({ ...frame, room })}>
-                <img src={asset(frame.image)} width="736" height="1600" alt="" loading="lazy" />
-                <strong>{frame.title}</strong>
-                <span className="fallback-caption">{frame.caption}</span>
-                <span className="fallback-frame-details">
-                  {copy.artworkDetails} <Maximize2 className="ui-icon" aria-hidden="true" />
-                </span>
+          {room.previewStatus ? <p>{room.previewStatus}</p> : (
+            <>
+              <button className="depth-fallback-overview" type="button" aria-haspopup="dialog"
+                onClick={() => onInspect(appOverview(room))}>
+                {copy.viewScreen} <Maximize2 className="ui-icon" aria-hidden="true" />
               </button>
-            ))}
-          </div>
+              <a href={room.detailsPath}>{copy.details}</a>
+              <nav className="depth-fallback-guide" aria-label={room.name + " " + copy.appGuide}>
+                <ul>
+                  {guideLinks(room, copy).map(({ kind, href, label }) => (
+                    <li key={href}>
+                      <a href={href} aria-haspopup="dialog" onClick={(event) => onFollow(event, room.id, kind)}>
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="fallback-frames">
+                {room.frames.map((frame) => (
+                  <button key={frame.image} type="button" aria-haspopup="dialog"
+                    onClick={() => onInspect({ ...frame, room })}>
+                    <img src={asset(frame.image)} width="736" height="1600" alt="" loading="lazy" />
+                    <strong>{frame.title}</strong>
+                    <span className="fallback-caption">{frame.caption}</span>
+                    <span className="fallback-frame-details">
+                      {copy.artworkDetails} <Maximize2 className="ui-icon" aria-hidden="true" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </section>
       ))}
       <div id="exhibition-courtyard" className="depth-fallback-courtyard">
@@ -152,7 +156,7 @@ export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, on
   const room = currentRoom(rooms, distance);
   const atExhibit = ready && !staticMode && distance >= room.startAt;
   useEffect(() => {
-    if (!atExhibit) return;
+    if (!atExhibit || room.previewStatus) return;
     for (const name of [room.phone, room.slug + "-exhibit-stage.webp"]) {
       const image = new Image();
       image.fetchPriority = "low";
@@ -200,17 +204,21 @@ export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, on
         ) : (
           <aside className="depth-caption" data-viewing-artwork={Boolean(frame)} aria-label={copy.currentExhibit}>
             <h2>{room.name}</h2>
-            <div className="depth-caption-links"><button type="button" onClick={openNearby} aria-haspopup="dialog"
-              aria-label={frame ? frame.title + " · " + frame.caption + " · " + copy.artworkDetails : undefined}>
-              {frame ? frame.title + " · " + copy.artworkDetails : copy.viewScreen} <Maximize2 className="ui-icon" aria-hidden="true" />
-            </button><a href={room.detailsPath}>{copy.details}</a></div>
-            {readableGuide !== room.id && (
-              <nav className="depth-caption-guide" aria-label={room.name + " " + copy.appGuide}>
-                {guideLinks(room, copy).map(({ kind, href, label }) => (
-                  <a href={href} key={href} aria-haspopup="dialog"
-                    onClick={(event) => followGuide(event, room.id, kind)}>{label}</a>
-                ))}
-              </nav>
+            {room.previewStatus ? <p className="depth-preview-status">{room.previewStatus}</p> : (
+              <>
+                <div className="depth-caption-links"><button type="button" onClick={openNearby} aria-haspopup="dialog"
+                  aria-label={frame ? frame.title + " · " + frame.caption + " · " + copy.artworkDetails : undefined}>
+                  {frame ? frame.title + " · " + copy.artworkDetails : copy.viewScreen} <Maximize2 className="ui-icon" aria-hidden="true" />
+                </button><a href={room.detailsPath}>{copy.details}</a></div>
+                {readableGuide !== room.id && (
+                  <nav className="depth-caption-guide" aria-label={room.name + " " + copy.appGuide}>
+                    {guideLinks(room, copy).map(({ kind, href, label }) => (
+                      <a href={href} key={href} aria-haspopup="dialog"
+                        onClick={(event) => followGuide(event, room.id, kind)}>{label}</a>
+                    ))}
+                  </nav>
+                )}
+              </>
             )}
           </aside>
         )

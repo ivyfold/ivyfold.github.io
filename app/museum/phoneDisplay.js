@@ -130,13 +130,14 @@ export function createPhoneDisplay(room, iconTexture, wallpaperTexture) {
       context.font = `600 ${nameSize}px ${TITLE_FACE}`;
     }
     const { lines, size: taglineSize } = fitTagline(context, tagline, span);
-    const titleGap = 74;
+    const iconSize = room.previewStatus ? 0 : ICON_SIZE;
+    const titleGap = room.previewStatus ? 0 : 74;
     const taglineGap = 30;
     const leading = taglineSize * 1.3;
-    const blockHeight = ICON_SIZE + titleGap + nameSize + taglineGap + leading * lines.length;
-    const left = (WIDTH - ICON_SIZE) / 2;
+    const blockHeight = iconSize + titleGap + nameSize + taglineGap + leading * lines.length;
+    const left = (WIDTH - iconSize) / 2;
     const top = HEIGHT * .466 - blockHeight / 2;
-    const nameTop = top + ICON_SIZE + titleGap;
+    const nameTop = top + iconSize + titleGap;
     const hasWallpaper = paintWallpaper(context, wallpaperTexture?.image, palette.wallpaper,
       nameTop, top + blockHeight);
     if (!hasWallpaper) paintFallback(context, palette);

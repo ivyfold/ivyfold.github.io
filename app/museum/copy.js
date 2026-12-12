@@ -5,7 +5,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop エントランス",
     title: "iPhoneアプリの作品集",
     catchphrase: "日常を少し楽しくする、iPhoneアプリ。",
-    introPhrases: ["観葉植物のお世話、", "ホーム画面のミニゲーム、", "読書や筋トレの記録。"],
+    introPhrases: ["観葉植物のお世話、", "ホーム画面のミニゲーム、", "筋トレの記録。"],
     introEnd: "作ったアプリを、小さな美術館に並べました。",
     carouselLabel: "アプリアイコンの展示",
     swipeHint: "左右にスワイプして選ぶ",
@@ -38,7 +38,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop entrance",
     title: "An iPhone app collection",
     catchphrase: "iPhone apps that make everyday life a little more fun.",
-    introPhrases: ["Plant care, ", "Home Screen mini-games, ", "and journals for reading and workouts."],
+    introPhrases: ["Plant care, ", "Home Screen mini-games, ", "and a workout journal."],
     introEnd: "I made these apps and put them on display in a small museum.",
     carouselLabel: "App icon exhibit",
     swipeHint: "Swipe to browse",
@@ -77,11 +77,6 @@ export const englishApps = {
     summary: "Mini-games you can play from your Home Screen",
     displayTagline: "Home Screen mini-games",
     overviewDescription: "Play Sudoku, Reversi and 2048 whenever you have a moment.",
-  },
-  studyseed: {
-    summary: "A little study that grows with every book you read",
-    displayTagline: "Grow a study by logging books",
-    overviewDescription: "Log your reading and furnish a study of your own as it grows.",
   },
   loadnote: {
     summary: "A workout journal for weights and reps",
@@ -140,31 +135,6 @@ export const englishFrames = {
     title: "Minesweeper",
     caption: "Use clues to reveal tiles",
     description: "Follow the numbered clues to uncover safe squares.",
-  },
-  "studyseed-bookshelf.jpg": {
-    title: "My bookshelf",
-    caption: "Display your favourite covers",
-    description: "Arrange your bookshelf by putting the covers of your favourite books on display.",
-  },
-  "studyseed-reading.jpg": {
-    title: "Reading timer",
-    caption: "Log your reading time",
-    description: "Record how long you spend reading in your study.",
-  },
-  "studyseed-furniture.jpg": {
-    title: "Furniture preview",
-    caption: "Try different arrangements",
-    description: "Preview furniture in your study to see how it changes the room.",
-  },
-  "studyseed-finished.jpg": {
-    title: "Finished books",
-    caption: "Keep finished books on display",
-    description: "Log the books you have finished and keep them on your bookshelf.",
-  },
-  "studyseed-calendar.jpg": {
-    title: "Reading calendar",
-    caption: "Look back on your reading days",
-    description: "Use the calendar to revisit the days you spent reading.",
   },
   "loadnote-log.jpg": {
     title: "Today's workout",

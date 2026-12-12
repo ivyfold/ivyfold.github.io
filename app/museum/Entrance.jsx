@@ -116,13 +116,18 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
               aria-label={app.name} aria-pressed={appIndex === index} onClick={(event) => {
                 if (event.detail === 0) selectApp(app.id);
               }}>
-              {fallback && <img src={asset(app.entranceIcon ?? app.id + "-icon.png")} alt="" draggable="false" />}
+              {fallback && (app.previewStatus
+                ? <span className="ivy-placeholder-icon" aria-hidden="true" />
+                : <img src={asset(app.entranceIcon ?? app.id + "-icon.png")} alt="" draggable="false" />)}
             </button>
           ))}
         </div>
         <div className="ivy-actions">
           <h2 className="ivy-app-name" aria-live="polite" aria-atomic="true">
-            <a href={"#" + exhibitionAnchor(activeApp)}>{activeApp.name}</a>
+            <a href={"#" + exhibitionAnchor(activeApp)}>
+              {activeApp.name}
+              {activeApp.previewStatus && <small>{activeApp.previewStatus}</small>}
+            </a>
           </h2>
           <nav className="ivy-swipe" aria-label={copy.carouselLabel}>
             <button type="button" aria-label={copy.previous} onClick={() => move(-1)}>

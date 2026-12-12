@@ -19,6 +19,7 @@ export type LegalDocument = {
 export type AppProfile = {
   slug: AppSlug;
   name: string;
+  hideDetails?: boolean;
   eyebrow: LocalizedText;
   tagline: LocalizedText;
   summary: LocalizedText;
@@ -67,12 +68,12 @@ export const siteConfig = {
     ja: {
       title: "iPhoneアプリの作品集",
       description:
-        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ホーム画面のミニゲーム、読書や筋トレの記録。作ったアプリを、小さな美術館に並べました。",
+        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ホーム画面のミニゲーム、筋トレの記録。作ったアプリを、小さな美術館に並べました。",
     },
     en: {
       title: "A collection of iPhone apps",
       description:
-        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, Home Screen games, reading, and workout logs.",
+        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, Home Screen games, and workout logs.",
     },
   },
 };

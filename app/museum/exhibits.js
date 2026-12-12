@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { place } from "./gallery-path.js";
 import { appOverview, guideLinks } from "./museum.js";
-import { makeBooksProp, makeDumbbellProp, makeGameProp } from "./exhibitProps.js";
+import { makeDumbbellProp, makeGameProp } from "./exhibitProps.js";
 import { makePlantProp } from "./pedestalPlant.js";
 import { createPhoneDisplay } from "./phoneDisplay.js";
 
@@ -23,7 +23,6 @@ const guideFace = { width: 2.12, headerHeight: .31, top: 2.60, depth: .10 };
 const pedestalProps = {
   leafia: makePlantProp,
   widgetgame: makeGameProp,
-  studyseed: makeBooksProp,
   loadnote: makeDumbbellProp,
 };
 
@@ -118,7 +117,7 @@ function printedGuide(room, copy, links) {
   ctx.fillText(room.name, 14, 28, 113);
   const nameWidth = Math.min(113, ctx.measureText(room.name).width);
   ctx.font = '600 14px "Hiragino Kaku Gothic ProN", sans-serif';
-  ctx.fillText(copy.appGuide, Math.ceil(nameWidth) + 29, 28, 132);
+  ctx.fillText(room.previewStatus ?? copy.appGuide, Math.ceil(nameWidth) + 29, 28, 132);
   ctx.font = '500 17px "Hiragino Kaku Gothic ProN", sans-serif';
   links.forEach(({ label }, index) => {
     const y = 63 + index * 52;
@@ -304,23 +303,25 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     mesh(station, body, brass, .18, phoneCenter, -.070).castShadow = true;
     mesh(station, new THREE.ShapeGeometry(phoneShape, 12), dark, .18, phoneCenter, .061).scale.set(1.006, 1.004, 1);
     const display = createPhoneDisplay(room,
-      texture(`${room.slug}-display-icon.webp`),
-      texture(room.displayBackground ?? `${room.slug}-display-background.webp`));
+      room.previewStatus ? null : texture(`${room.slug}-display-icon.webp`),
+      room.previewStatus ? null : texture(room.displayBackground ?? `${room.slug}-display-background.webp`));
     phoneDisplays.push(display);
     const phone = mesh(station, glass, new THREE.MeshBasicMaterial({
       map: display.texture, toneMapped: false,
     }), .18, phoneCenter, .064);
-    phone.userData.art = appOverview(room);
-    targets.push(phone);
+    if (!room.previewStatus) {
+      phone.userData.art = appOverview(room);
+      targets.push(phone);
 
-    mesh(station, propContact, shadow, -.66, plinthHeight + .002, .11).rotation.x = -Math.PI / 2;
-    const displayProp = pedestalProps[room.id](texture, materials);
-    displayProp.position.set(-.66, plinthHeight, .09);
-    displayProp.rotation.y = -.09;
-    displayProp.traverse((part) => {
-      if (part.isMesh) part.castShadow = true;
-    });
-    station.add(displayProp);
+      mesh(station, propContact, shadow, -.66, plinthHeight + .002, .11).rotation.x = -Math.PI / 2;
+      const displayProp = pedestalProps[room.id](texture, materials);
+      displayProp.position.set(-.66, plinthHeight, .09);
+      displayProp.rotation.y = -.09;
+      displayProp.traverse((part) => {
+        if (part.isMesh) part.castShadow = true;
+      });
+      station.add(displayProp);
+    }
     const exhibitLight = new THREE.SpotLight("#ffe2c6", 13, 4.8, .44, .82);
     exhibitLight.position.set(-.40, 3.08, 1.23);
     exhibitLight.target.position.set(-.15, .58, 0);

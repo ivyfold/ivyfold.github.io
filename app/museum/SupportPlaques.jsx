@@ -25,7 +25,7 @@ function SupportPlaque({ room, copy, attach, onFollow }) {
 }
 
 export function SupportPlaques({ copy, rooms, anchorsRef, onFollow }) {
-  return rooms.map((room, index) => (
+  return rooms.map((room, index) => room.previewStatus ? null : (
     <SupportPlaque key={room.id} room={room} copy={copy}
       attach={(node) => { anchorsRef.current[index] = node; }} onFollow={onFollow} />
   ));

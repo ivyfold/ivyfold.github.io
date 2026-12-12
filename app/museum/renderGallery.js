@@ -21,10 +21,12 @@ function galleryFov(aspect) {
 }
 
 function cameraPose(camera, distance, rooms, courtyardTarget) {
-  const wallInterest = Math.max(...rooms.map((room) =>
-    eased(room.phoneAt - .25, room.phoneAt + 1.55, distance) *
-    (1 - eased(room.frames.at(-1).at - .50, room.frames.at(-1).at + 1.75, distance))
-  ));
+  const wallInterest = Math.max(...rooms.map((room) => {
+    const lastFrame = room.frames.at(-1);
+    if (!lastFrame) return 0;
+    return eased(room.phoneAt - .25, room.phoneAt + 1.55, distance) *
+      (1 - eased(lastFrame.at - .50, lastFrame.at + 1.75, distance));
+  }));
   const approachingPhone = Math.max(...rooms.map((room) =>
     eased(room.phoneAt - 4.30, room.phoneAt - 3.45, distance) *
     (1 - eased(room.phoneAt - 1.80, room.phoneAt - .85, distance))

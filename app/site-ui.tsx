@@ -181,6 +181,7 @@ function museumProfile(app: AppProfile, language: Language) {
     name: app.name,
     slug: app.slug,
     store: app.appStoreUrl,
+    previewStatus: app.hideDetails ? app.tagline[language] : null,
     supportPath: `/${language}/support/${app.slug}`,
     privacyPath: app.privacy ? `/${language}/privacy/${app.slug}` : null,
     termsPath: app.terms ? `/${language}/terms/${app.slug}` : null,
@@ -199,7 +200,7 @@ function museumDocuments(app: AppProfile, language: Language) {
   }
 
   return {
-    support: (
+    support: app.hideDetails ? <p>{app.tagline[language]}</p> : (
       <>
         <SupportIntro language={language} />
         <SupportContent language={language} app={app} inDialog />
@@ -236,7 +237,34 @@ export function HomePage({ language }: { language: Language }) {
   );
 }
 
+function AppStatusPage({ language, app, section }: {
+  language: Language;
+  app: AppProfile;
+  section: "apps" | "support";
+}) {
+  return (
+    <>
+      <SiteHeader language={language} segments={[section, app.slug]} />
+      <main className="support-page section-shell">
+        <DecorativeBackdrop variant="quiet" />
+        <header className="page-intro">
+          <Link className="breadcrumb" href={`/${language}`}>{copy[language].allApps}</Link>
+          <div className="support-title-row">
+            <div>
+              <h1>{app.name}</h1>
+              <h2>{app.tagline[language]}</h2>
+            </div>
+          </div>
+          <p>{app.summary[language]}</p>
+        </header>
+      </main>
+      <SiteFooter language={language} />
+    </>
+  );
+}
+
 export function AppPage({ language, app }: { language: Language; app: AppProfile }) {
+  if (app.hideDetails) return <AppStatusPage language={language} app={app} section="apps" />;
   const t = copy[language];
   const segments = ["apps", app.slug];
   return (
@@ -467,6 +495,7 @@ export function SupportPage({
   app: AppProfile;
 }) {
   const t = copy[language];
+  if (app.hideDetails) return <AppStatusPage language={language} app={app} section="support" />;
   const segments = ["support", app.slug];
   return (
     <>

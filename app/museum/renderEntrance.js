@@ -130,7 +130,9 @@ export function renderEntrance(canvas, apps, onFallback) {
       color: bodyColors[app.id] ?? "#d4b796", roughness: .29, metalness: .16,
     });
     const art = new THREE.MeshBasicMaterial({
-      map: texture(app.entranceIcon ?? app.id + "-icon.png"), toneMapped: false,
+      color: app.previewStatus ? "#b78c64" : "#ffffff",
+      map: app.previewStatus ? null : texture(app.entranceIcon ?? app.id + "-icon.png"),
+      toneMapped: false,
     });
     const base = new THREE.Mesh(plinth, stone);
     base.rotation.x = .22;

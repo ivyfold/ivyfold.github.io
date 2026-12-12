@@ -15,6 +15,7 @@ type MuseumProfile = {
   name: string;
   slug: string;
   store: string | null;
+  previewStatus: string | null;
   supportPath: string;
   privacyPath: string | null;
   termsPath: string | null;
