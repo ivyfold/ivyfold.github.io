@@ -130,8 +130,8 @@ export function createPhoneDisplay(room, iconTexture, wallpaperTexture) {
       context.font = `600 ${nameSize}px ${TITLE_FACE}`;
     }
     const { lines, size: taglineSize } = fitTagline(context, tagline, span);
-    const iconSize = room.previewStatus ? 0 : ICON_SIZE;
-    const titleGap = room.previewStatus ? 0 : 74;
+    const iconSize = iconTexture ? ICON_SIZE : 0;
+    const titleGap = iconTexture ? 74 : 0;
     const taglineGap = 30;
     const leading = taglineSize * 1.3;
     const blockHeight = iconSize + titleGap + nameSize + taglineGap + leading * lines.length;

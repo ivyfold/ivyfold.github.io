@@ -553,8 +553,8 @@ export const apps: Record<AppSlug, AppProfile> = {
     privacy: widgetPrivacy,
     terms: widgetTerms,
   },
-  studyseed: studySeed,
   loadnote: loadNote,
+  studyseed: studySeed,
 };
 
 export const supportedLanguages: Language[] = ["ja", "en"];

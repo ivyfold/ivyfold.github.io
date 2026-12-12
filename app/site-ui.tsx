@@ -245,11 +245,12 @@ function AppStatusPage({ language, app, section }: {
   return (
     <>
       <SiteHeader language={language} segments={[section, app.slug]} />
-      <main className="support-page section-shell">
+      <main className={`support-page support-page-${app.accent} section-shell`}>
         <DecorativeBackdrop variant="quiet" />
         <header className="page-intro">
           <Link className="breadcrumb" href={`/${language}`}>{copy[language].allApps}</Link>
           <div className="support-title-row">
+            <img className="app-icon" src={app.icon} alt="" width="88" height="88" />
             <div>
               <h1>{app.name}</h1>
               <h2>{app.tagline[language]}</h2>

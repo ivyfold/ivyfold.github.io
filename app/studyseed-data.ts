@@ -11,7 +11,7 @@ export const studySeed: AppProfile = {
     en: "Details will be shared at launch.",
   },
   platform: { ja: "", en: "" },
-  icon: "",
+  icon: "/assets/museum/studyseed-icon.png",
   accent: "studyseed",
   appStoreUrl: null,
   screenshots: [],

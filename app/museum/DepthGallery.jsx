@@ -23,7 +23,12 @@ function GalleryFallback({ rooms, copy, nextNotice, onInspect, onFollow }) {
       {rooms.map((room) => (
         <section key={room.id} id={exhibitionAnchor(room)} aria-label={room.name}>
           <h3>{room.name}</h3>
-          {room.previewStatus ? <p>{room.previewStatus}</p> : (
+          {room.previewStatus ? (
+            <>
+              {room.entranceIcon && <img className="app-icon" src={asset(room.entranceIcon)} width="80" height="80" alt="" />}
+              <p>{room.previewStatus}</p>
+            </>
+          ) : (
             <>
               <button className="depth-fallback-overview" type="button" aria-haspopup="dialog"
                 onClick={() => onInspect(appOverview(room))}>

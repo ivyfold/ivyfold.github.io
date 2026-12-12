@@ -47,11 +47,6 @@ const gallery = [
     ],
   },
   {
-    id: "studyseed",
-    name: "書斎のたね",
-    frames: [],
-  },
-  {
     id: "loadnote",
     name: "LoadNote",
     summary: "重量と回数を残す筋トレノート",
@@ -66,6 +61,12 @@ const gallery = [
       { image: "loadnote-calendar.jpg", title: "カレンダー", caption: "鍛えた日を振り返る", description: "記録した日をカレンダーで選んで、その日のトレーニングを振り返れます。" },
       { image: "loadnote-history.jpg", title: "過去のトレーニング", caption: "記録したセットを見返す", description: "過去のトレーニングを開いて、種目ごとの重量と回数を確認できます。" },
     ],
+  },
+  {
+    id: "studyseed",
+    name: "書斎のたね",
+    entranceIcon: "studyseed-icon.png",
+    frames: [],
   },
 ];
 

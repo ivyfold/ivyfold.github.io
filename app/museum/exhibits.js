@@ -302,8 +302,9 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     const phoneCenter = plinthHeight + .014 + phoneHeight / 2;
     mesh(station, body, brass, .18, phoneCenter, -.070).castShadow = true;
     mesh(station, new THREE.ShapeGeometry(phoneShape, 12), dark, .18, phoneCenter, .061).scale.set(1.006, 1.004, 1);
+    const icon = room.previewStatus ? room.entranceIcon : `${room.slug}-display-icon.webp`;
     const display = createPhoneDisplay(room,
-      room.previewStatus ? null : texture(`${room.slug}-display-icon.webp`),
+      icon ? texture(icon) : null,
       room.previewStatus ? null : texture(room.displayBackground ?? `${room.slug}-display-background.webp`));
     phoneDisplays.push(display);
     const phone = mesh(station, glass, new THREE.MeshBasicMaterial({

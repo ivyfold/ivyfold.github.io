@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { exhibitionAnchor } from "./gallery-path.js";
 import { asset } from "./museum.js";
@@ -6,11 +6,7 @@ import { projectIcon, renderEntrance } from "./renderEntrance.js";
 import { useIconOrbit } from "./useIconOrbit.js";
 import "./Entrance.css";
 
-const entranceOrder = { leafia: 0, studyseed: 1, widgetgame: 2 };
-const entranceRank = ({ id }) => entranceOrder[id] ?? Number.MAX_SAFE_INTEGER;
-
-export function Entrance({ gallery, copy, alternateLanguagePath }) {
-  const apps = useMemo(() => [...gallery].sort((a, b) => entranceRank(a) - entranceRank(b)), [gallery]);
+export function Entrance({ gallery: apps, copy, alternateLanguagePath }) {
   const canvas = useRef(null);
   const engine = useRef(null);
   const tiles = useRef(null);
@@ -116,7 +112,7 @@ export function Entrance({ gallery, copy, alternateLanguagePath }) {
               aria-label={app.name} aria-pressed={appIndex === index} onClick={(event) => {
                 if (event.detail === 0) selectApp(app.id);
               }}>
-              {fallback && (app.previewStatus
+              {fallback && (app.previewStatus && !app.entranceIcon
                 ? <span className="ivy-placeholder-icon" aria-hidden="true" />
                 : <img src={asset(app.entranceIcon ?? app.id + "-icon.png")} alt="" draggable="false" />)}
             </button>
