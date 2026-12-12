@@ -50,16 +50,14 @@ const gallery = [
     id: "loadnote",
     name: "LoadNote",
     summary: "重量と回数を残す筋トレノート",
-    overviewDescription: "いつもの種目はテンプレートで呼び出し、過去の記録はカレンダーで振り返れます。",
+    overviewDescription: "過去のトレーニングを今日の記録にコピーしたり、カレンダーで種目ごとの変化を振り返ったりできます。",
     entranceIcon: "loadnote-display-icon.webp",
     displayBackground: "loadnote-exhibit-stage.webp",
-    phone: "loadnote-home.jpg",
+    phone: "loadnote-ja-01-log.png",
     frames: [
-      { image: "loadnote-log.jpg", title: "今日の記録", caption: "今日のセットを一覧で確認", description: "記録したセットの重量と回数を、種目ごとに確認できます。" },
-      { image: "loadnote-exercise.jpg", title: "種目を選ぶ", caption: "トレーニング種目を探す", description: "記録したいトレーニング種目を一覧から選べます。" },
-      { image: "loadnote-templates.jpg", title: "テンプレート", caption: "いつものメニューを呼び出す", description: "よく使う種目の組み合わせを保存し、記録するときに呼び出せます。" },
-      { image: "loadnote-calendar.jpg", title: "カレンダー", caption: "鍛えた日を振り返る", description: "記録した日をカレンダーで選んで、その日のトレーニングを振り返れます。" },
-      { image: "loadnote-history.jpg", title: "過去のトレーニング", caption: "記録したセットを見返す", description: "過去のトレーニングを開いて、種目ごとの重量と回数を確認できます。" },
+      { image: "loadnote-ja-01-log.png", title: "トレーニング記録", caption: "セットごとに重量と回数を記録", description: "「記録」で過去のトレーニングを開くと、完了したセットを1種目ずつ、または全種目まとめて今日の記録にコピーできます。" },
+      { image: "loadnote-ja-02-calendar.png", title: "カレンダー", caption: "鍛えた日を振り返る", description: "カレンダーで日付を選ぶと、その日の種目やセットを確認できます。" },
+      { image: "loadnote-ja-03-progress.png", title: "種目別の推移", caption: "最大重量の変化を確認", description: "カレンダーの「種目別」で種目と期間を選び、記録の変化をグラフで振り返れます。" },
     ],
   },
   {
@@ -79,6 +77,7 @@ export function galleryFor(language, profiles) {
     const { previewStatus } = profile;
     return {
       ...room,
+      ...(english && room.id === "loadnote" ? { phone: "loadnote-en-01-log.png" } : {}),
       previewStatus,
       name: profile.name,
       slug: profile.slug,

@@ -81,7 +81,7 @@ export const englishApps = {
   loadnote: {
     summary: "A workout journal for weights and reps",
     displayTagline: "Log weights and reps",
-    overviewDescription: "Load your routine from a template and revisit past workouts in the calendar.",
+    overviewDescription: "Copy a past workout to today or review your progress for each exercise in the calendar.",
   },
 };
 
@@ -136,29 +136,22 @@ export const englishFrames = {
     caption: "Use clues to reveal tiles",
     description: "Follow the numbered clues to uncover safe squares.",
   },
-  "loadnote-log.jpg": {
-    title: "Today's workout",
-    caption: "Review the sets you logged today",
-    description: "See the weight and reps of your recorded sets, grouped by exercise.",
+  "loadnote-ja-01-log.png": {
+    image: "loadnote-en-01-log.png",
+    title: "Workout log",
+    caption: "Log weights and reps for each set",
+    description: "Open a past workout in Log to copy completed sets to today. Choose one exercise or copy all exercises from that day.",
   },
-  "loadnote-exercise.jpg": {
-    title: "Choose an exercise",
-    caption: "Find your exercise",
-    description: "Choose the exercise you want to log from the list.",
-  },
-  "loadnote-templates.jpg": {
-    title: "Workout templates",
-    caption: "Load your usual routine",
-    description: "Save a group of exercises and load it when you start logging a workout.",
-  },
-  "loadnote-calendar.jpg": {
+  "loadnote-ja-02-calendar.png": {
+    image: "loadnote-en-02-calendar.png",
     title: "Workout calendar",
     caption: "Look back at workout days",
-    description: "Choose a day in the calendar to review the workout you logged.",
+    description: "Select a date in Calendar to review the exercises and sets you logged that day.",
   },
-  "loadnote-history.jpg": {
-    title: "Past workouts",
-    caption: "Review your recorded sets",
-    description: "Open a past workout to see the weights and reps for each exercise.",
+  "loadnote-ja-03-progress.png": {
+    image: "loadnote-en-03-progress.png",
+    title: "Progress by exercise",
+    caption: "Track your heaviest sets",
+    description: "In Calendar, choose By Exercise, then select an exercise and a time range to see how your results have changed.",
   },
 };

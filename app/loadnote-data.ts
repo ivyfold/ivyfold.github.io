@@ -11,8 +11,8 @@ export const loadNote: AppProfile = {
     en: "A simple log for everyday strength training.",
   },
   summary: {
-    ja: "LoadNoteは、筋トレの重量・回数をセットごとに記録するiPhoneアプリです。よく使うメニューはテンプレートとして呼び出せて、過去のトレーニングはカレンダーから振り返れます。",
-    en: "LoadNote is an iPhone app for recording the weight and reps of each strength-training set. Reuse workout templates for your usual routines and revisit past sessions from the calendar.",
+    ja: "LoadNoteは、筋トレの重量と回数をセットごとに記録するiPhoneアプリです。過去のトレーニングを今日の記録にコピーしたり、カレンダーで種目ごとの変化を振り返ったりできます。",
+    en: "LoadNote is an iPhone app for logging the weight and reps of each set. Copy a past workout to today or review your progress for each exercise in the calendar.",
   },
   platform: { ja: "iPhone・開発中", en: "iPhone · In development" },
   icon: "/assets/museum/loadnote-display-icon.webp",
@@ -26,11 +26,21 @@ export const loadNote: AppProfile = {
     en: "Screens from a development build with sample workouts. Features and appearance may change.",
   },
   screenshots: [
-    { src: "/assets/museum/loadnote-home.jpg", alt: { ja: "種目を選んで筋トレを記録する画面", en: "The workout screen for choosing an exercise and logging a session" } },
-    { src: "/assets/museum/loadnote-log.jpg", alt: { ja: "今日の種目とセットを確認する筋トレ記録画面", en: "Today's workout log with exercises and sets" } },
-    { src: "/assets/museum/loadnote-calendar.jpg", alt: { ja: "トレーニングした日がわかるカレンダー", en: "The workout calendar with training days marked" } },
-    { src: "/assets/museum/loadnote-templates.jpg", alt: { ja: "よく使うトレーニングメニューのテンプレート", en: "Templates for recurring workout routines" } },
-    { src: "/assets/museum/loadnote-history.jpg", alt: { ja: "過去のトレーニングのセットを振り返る画面", en: "A previous training session with its recorded sets" } },
+    {
+      src: "/assets/museum/loadnote-ja-01-log.png",
+      srcEn: "/assets/museum/loadnote-en-01-log.png",
+      alt: { ja: "ベンチプレスの重量と回数、セットごとの記録とメモ", en: "Bench press weights, reps, and a daily note in the workout log" },
+    },
+    {
+      src: "/assets/museum/loadnote-ja-02-calendar.png",
+      srcEn: "/assets/museum/loadnote-en-02-calendar.png",
+      alt: { ja: "トレーニングした日と選んだ日の種目を表示するカレンダー", en: "Calendar showing workout days and exercises on the selected date" },
+    },
+    {
+      src: "/assets/museum/loadnote-ja-03-progress.png",
+      srcEn: "/assets/museum/loadnote-en-03-progress.png",
+      alt: { ja: "ベンチプレスの最大重量の推移を示すグラフ", en: "Chart showing changes in the heaviest bench press set over time" },
+    },
   ],
   features: [
     {
@@ -45,15 +55,15 @@ export const loadNote: AppProfile = {
     },
     {
       mark: "03",
-      title: { ja: "いつものメニューを呼び出す", en: "Reuse your usual workout routine" },
-      body: { ja: "よく使う種目やセットの組み合わせをテンプレートに保存して、次のトレーニングでも使えます。", en: "Save your usual combination of exercises and sets as a template and load it for your next workout." },
+      title: { ja: "過去の記録を今日にコピー", en: "Copy a past workout to today" },
+      body: { ja: "「記録」で過去のトレーニングを開き、完了したセットを今日の記録に追加できます。1種目だけでも、その日の全種目をまとめてでもコピーできます。", en: "Open a past workout in Log and copy completed sets to today's log. Choose one exercise or copy all exercises from that day." },
     },
   ],
   facts: [
     { ja: "iPhone向け・iOS 17以降", en: "For iPhone · iOS 17 or later" },
     { ja: "種目ごとにセット・重量・回数を記録", en: "Track sets, weight and reps for each exercise" },
     { ja: "カレンダーでトレーニング履歴を表示", en: "Review your workout history in the calendar" },
-    { ja: "トレーニングテンプレート", en: "Reusable workout templates" },
+    { ja: "過去の完了セットを今日の記録にコピー", en: "Copy completed sets from a past workout to today" },
   ],
   faq: [
     {
@@ -62,11 +72,39 @@ export const loadNote: AppProfile = {
     },
     {
       question: { ja: "種目を追加できますか？", en: "Can I add my own exercises?" },
-      answer: { ja: "設定の「トレーニングメニュー」から、自分で名前を付けた種目を追加できます。", en: "Yes. You can add an exercise with your own name from the exercise list in Settings." },
+      answer: { ja: "「設定 → トレーニングメニュー」から、自分で名前を付けた種目を追加できます。", en: "Yes. Open Settings → Exercise Library to add and name your own exercise." },
     },
     {
       question: { ja: "過去の記録を修正できますか？", en: "Can I edit a past workout?" },
-      answer: { ja: "カレンダーで日付を選び、「詳細・編集」から、記録したセットの重量や回数を修正できます。", en: "Yes. Select the date in the calendar and open the workout details to edit a recorded set's weight or reps." },
+      answer: { ja: "カレンダーで日付を選び、「編集」をタップすると、記録したセットの重量や回数を修正できます。", en: "Yes. Select a date in Calendar and tap Edit to change the weight or reps of a saved set." },
+    },
+    {
+      question: { ja: "機種変更で記録や自作種目を引き継ぐには？", en: "How do I move my workouts and custom exercises to a new iPhone?" },
+      answer: {
+        ja: "以前のiPhoneのLoadNoteで「設定 → iCloudバックアップ → 今すぐバックアップ」を選び、保存の完了を確認します。新しいiPhoneで同じApple Accountを使ってiCloudにサインインし、「設定 → iCloudバックアップ → バックアップから復元」を選びます。完了したセットと自作種目が対象です。日ごとのメモと未完了のセットは含まれません。同じ記録に違いがある場合は新しいiPhoneの内容が残ります。",
+        en: "On your previous iPhone, open LoadNote and choose Settings → iCloud Backup → Back Up Now. Wait for the backup to finish. On your new iPhone, sign in to iCloud with the same Apple Account, then choose Settings → iCloud Backup → Restore from Backup. The backup includes completed sets and custom exercises. It excludes daily notes and unfinished sets. If a record differs between devices, LoadNote keeps the version on your new iPhone.",
+      },
+    },
+    {
+      question: { ja: "機種変更の前にAI連携はどうすればいいですか？", en: "What should I do with my AI connections before switching iPhones?" },
+      answer: {
+        ja: "以前のiPhoneを使える場合は、LoadNoteの「設定 → AI連携」で各サービスを開き、1つずつ「連携を解除」を選びます。すべての解除が完了したら、新しいiPhoneで同じApple Accountを使い、「設定 → プランと購入 → 購入を復元」から有効なLoadNote Plusを復元します。「設定 → AI連携」で使いたいサービスをそれぞれ新たに設定してください。",
+        en: "If you still have your previous iPhone, open Settings → AI Connections in LoadNote. Open each service and tap Disconnect. Once all disconnections are complete, use the same Apple Account on your new iPhone and choose Settings → Plans & Purchases → Restore Purchases to restore your active LoadNote Plus subscription. Set up each service again in Settings → AI Connections.",
+      },
+    },
+    {
+      question: { ja: "以前のiPhoneを使えない場合もAI連携を解除できますか？", en: "Can I disconnect AI services if I no longer have my previous iPhone?" },
+      answer: {
+        ja: "対応するバージョンでは、新しいiPhoneで「設定 → AI連携 → 以前のiPhoneの連携を解除」を選び、購入時と同じApple Accountで有効なLoadNote Plusを復元します。確認画面で「すべて解除」を選ぶと、以前のiPhoneのAI連携がすべて解除され、連携サーバーの共有メモが削除されます。以前のiPhoneに記録は残りますが、履歴や未反映の変更はこの操作では移りません。解除の完了後、サービスごとに新しいコードで連携してください。",
+        en: "In supported versions of LoadNote, open Settings → AI Connections → Disconnect Previous iPhone on your new iPhone. Restore your active LoadNote Plus subscription with the Apple Account you used to purchase it. Tap Disconnect All to confirm. This disconnects all AI services linked to your previous iPhone and deletes shared notes from the connection server. Your records stay on the previous iPhone. This step does not transfer your workout history or pending edits. Once the process finishes, use a new code for each service you want to connect.",
+      },
+    },
+    {
+      question: { ja: "「以前のiPhoneの連携を解除」が表示されないときは？", en: "Why don’t I see Disconnect Previous iPhone?" },
+      answer: {
+        ja: "この項目は対応版で、有効なLoadNote Plusを確認でき、新しいiPhoneでまだAI連携を完了していない場合に表示されます。購入が反映されていない場合は「設定 → プランと購入 → 購入を復元」をお試しください。解決しない場合は下記の窓口にご相談ください。パスワードや認証コード、トレーニングの内容は送らないでください。",
+        en: "This option appears in supported versions when LoadNote can verify an active Plus subscription and you haven’t connected any AI services on the new iPhone yet. If your purchase is missing, try Settings → Plans & Purchases → Restore Purchases. If you still need help, contact support below. Keep your password, sign-in codes, and workout details private.",
+      },
     },
   ],
 };
