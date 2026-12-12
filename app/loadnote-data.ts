@@ -64,6 +64,10 @@ export const loadNote: AppProfile = {
     { ja: "種目ごとにセット・重量・回数を記録", en: "Track sets, weight and reps for each exercise" },
     { ja: "カレンダーでトレーニング履歴を表示", en: "Review your workout history in the calendar" },
     { ja: "過去の完了セットを今日の記録にコピー", en: "Copy completed sets from a past workout to today" },
+    {
+      ja: "LoadNote Plusで対応するAIサービスに記録を共有できます。ChatGPT用のLoadNoteプラグインは一般公開の準備中です。すでに追加済みの方は引き続き利用できます。",
+      en: "LoadNote Plus lets you share workouts with supported AI services. The LoadNote plugin for ChatGPT is not yet publicly listed. If you already added it, you can keep using it.",
+    },
   ],
   faq: [
     {
@@ -77,6 +81,27 @@ export const loadNote: AppProfile = {
     {
       question: { ja: "過去の記録を修正できますか？", en: "Can I edit a past workout?" },
       answer: { ja: "カレンダーで日付を選び、「編集」をタップすると、記録したセットの重量や回数を修正できます。", en: "Yes. Select a date in Calendar and tap Edit to change the weight or reps of a saved set." },
+    },
+    {
+      question: { ja: "ChatGPTにLoadNoteが見つからないのはなぜですか？", en: "Why can’t I find LoadNote in ChatGPT?" },
+      answer: {
+        ja: "ChatGPT用のLoadNoteプラグインは一般公開の準備中です。「設定 → プランと購入」でも提供状況を確認できます。LoadNote Plusに登録しても、プラグインが自動で追加されることはありません。一般公開までは、すでに追加済みのChatGPTアカウントでご利用ください。",
+        en: "The LoadNote plugin for ChatGPT is not yet publicly listed. Check availability in Settings → Plans & Purchases. A LoadNote Plus subscription does not automatically add the plugin. Until the public release, use a ChatGPT account that already has the plugin.",
+      },
+    },
+    {
+      question: { ja: "追加済みのプラグインからChatGPTに直接接続するには？", en: "How do I connect directly through the LoadNote plugin I already added?" },
+      answer: {
+        ja: "有効なLoadNote Plusが必要です。iPhoneのLoadNoteで「設定 → AI連携 → 連携先を追加 → ChatGPT」を開きます。「ChatGPTのプラグイン一覧を開く」をタップし、自分のアカウントで追加済みのLoadNoteを選んで「接続」を押します。表示されたコードをLoadNoteの「連携コード」に入力し、「この連携を許可」をタップします。コードを表示した画面に戻り、「承認したのでChatGPTに戻る」を押します。直接接続ではOpenAIのSitesを経由しません。",
+        en: "You need an active LoadNote Plus subscription. On your iPhone, open LoadNote and go to Settings → AI Connections → Add a Connection → ChatGPT. Tap Open the ChatGPT plugin directory. In your own account, select the LoadNote plugin you already added and choose Connect. Enter the code in the Connection Code field in LoadNote and tap Allow This Connection. Go back to the page that displayed the code and select the button to return to ChatGPT. This direct connection does not use OpenAI Sites.",
+      },
+    },
+    {
+      question: { ja: "すでにChatGPTと連携している場合、設定し直す必要はありますか？", en: "Do I need to reconnect if I already use LoadNote with ChatGPT?" },
+      answer: {
+        ja: "いいえ。従来のSites版を含め、現在の連携をそのまま使えます。アプリの更新だけで連携を解除する必要はありません。別の接続に切り替える場合だけ、切り替え先が利用できることを確認してから「設定 → AI連携 → ChatGPT」で連携を解除してください。",
+        en: "No. You can keep your current connection, including one made through the earlier Sites version. Updating LoadNote does not require you to disconnect. If you want to switch connections, check that the new option is available before disconnecting in Settings → AI Connections → ChatGPT.",
+      },
     },
     {
       question: { ja: "機種変更で記録や自作種目を引き継ぐには？", en: "How do I move my workouts and custom exercises to a new iPhone?" },

@@ -12,7 +12,7 @@
       },
       {
         "title": "AI連携と共有の許可",
-        "body": "LoadNoteでAIサービスを選んで連携を許可すると、過去と今後の完了セット、種目名、部位などの種目情報をCloudflare上の連携サーバーに同期します。閲覧・分析のために、許可したサービスだけが記録を読み取れます。連携先はChatGPTと、対応環境でのMeta Museです。Claudeとの連携は現在準備中です。日ごとのメモの共有は初期状態でオフです。ChatGPTの連携設定で「日ごとのメモを共有」をオンにした場合に限り、過去と今後のメモをChatGPTと共有します。長すぎるメモは同期せず、アプリにその旨を表示します。Meta MuseとClaudeにはメモを共有しません。ChatGPTの連携ページでは、ChatGPTアカウントの識別子と暗号化した連携トークンをOpenAIのSites上で保存します。連携サーバーでは、連携の管理と保護に必要な識別子、トークンのハッシュ、通信元IPアドレスなどを処理します。"
+        "body": "LoadNoteでAIサービスを選んで連携を許可すると、過去と今後の完了セット、種目名、部位などの種目情報をCloudflare上の連携サーバーに同期します。閲覧・分析のために、許可したサービスだけが記録を読み取れます。ChatGPTとの連携には、追加済みのLoadNoteプラグインが必要です。対応環境ではMeta Museも利用できます。Claudeとの連携は現在準備中です。日ごとのメモの共有は初期状態でオフです。ChatGPTの連携設定で「日ごとのメモを共有」をオンにした場合に限り、過去と今後のメモをChatGPTと共有します。長すぎるメモは同期せず、アプリにその旨を表示します。Meta MuseとClaudeにはメモを共有しません。プラグインから直接接続する場合、OpenAIのSitesを経由しません。従来のSites版を使う場合は、ChatGPTアカウントの識別子と暗号化した連携トークンをOpenAIのSites上で保存します。連携サーバーでは、連携の管理と保護に必要な識別子、トークンのハッシュ、通信元IPアドレスなどを処理します。"
       },
       {
         "title": "連携の解除、保存期間、削除",
@@ -45,7 +45,7 @@
       },
       {
         "title": "AI connections and sharing permissions",
-        "body": "When you choose an AI service and approve a connection in LoadNote, we sync past and future completed sets and exercise details such as names and muscle groups to a connection server hosted by Cloudflare. Only services you approve can read these records for viewing and analysis. You can connect ChatGPT and, where supported, Meta Muse. Claude integration is not available yet. Daily note sharing is off by default. Only if you turn on Share Daily Notes in the ChatGPT connection settings will LoadNote share past and future notes with ChatGPT. The app lets you know if any notes are too long to sync. Meta Muse and Claude do not receive notes. The ChatGPT connection page stores a ChatGPT account identifier and encrypted connection tokens on OpenAI Sites. The connection server processes identifiers, hashes of connection tokens, and network information such as IP addresses to manage and protect connections."
+        "body": "When you choose an AI service and approve a connection in LoadNote, we sync past and future completed sets and exercise details such as names and muscle groups to a connection server hosted by Cloudflare. Only services you approve can read these records for viewing and analysis. Connecting to ChatGPT requires the LoadNote plugin. Meta Muse is also available where supported. Claude integration is not available yet. Daily note sharing is off by default. Only if you turn on Share Daily Notes in the ChatGPT connection settings will LoadNote share past and future notes with ChatGPT. The app lets you know if any notes are too long to sync. Meta Muse and Claude do not receive notes. Direct plugin connections do not use OpenAI Sites. If you use the earlier Sites version, a ChatGPT account identifier and encrypted connection tokens are stored on OpenAI Sites. The connection server processes identifiers, hashes of connection tokens, and network information such as IP addresses to manage and protect connections."
       },
       {
         "title": "Disconnecting, retention, and deletion",
