@@ -1097,6 +1097,16 @@ summary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.gallery-loadnote {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.gallery-loadnote .gallery-shot {
+  padding-top: 0;
+}
+
 .facts-section {
   display: grid;
   padding: 150px 0;

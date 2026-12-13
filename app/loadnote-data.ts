@@ -14,32 +14,37 @@ export const loadNote: AppProfile = {
     ja: "LoadNoteは、筋トレの重量と回数をセットごとに記録するiPhoneアプリです。過去のトレーニングを今日の記録にコピーしたり、カレンダーで種目ごとの変化を振り返ったりできます。",
     en: "LoadNote is an iPhone app for logging the weight and reps of each set. Copy a past workout to today or review your progress for each exercise in the calendar.",
   },
-  platform: { ja: "iPhone・開発中", en: "iPhone · In development" },
+  platform: { ja: "iPhone・公開準備中", en: "iPhone · Release pending" },
   icon: "/assets/museum/loadnote-display-icon.webp",
   accent: "loadnote",
   appStoreUrl: null,
   privacy: loadNotePrivacy,
   terms: loadNoteTerms,
-  status: { ja: "開発中・公開時期未定", en: "In development · Release date to be announced" },
+  status: { ja: "App Storeの公開審査に提出済み", en: "Submitted for App Store review" },
   screenshotNotice: {
-    ja: "開発中の画面です。掲載しているトレーニングはサンプルです。仕様は変更になる場合があります。",
-    en: "Screens from a development build with sample workouts. Features and appearance may change.",
+    ja: "画面のトレーニング記録はサンプルです。",
+    en: "Workout entries shown are examples.",
   },
   screenshots: [
     {
-      src: "/assets/museum/loadnote-ja-01-log.png",
-      srcEn: "/assets/museum/loadnote-en-01-log.png",
+      src: "/assets/museum/loadnote-ja-01-log.webp",
+      srcEn: "/assets/museum/loadnote-en-01-log.webp",
       alt: { ja: "ベンチプレスの重量と回数、セットごとの記録とメモ", en: "Bench press weights, reps, and a daily note in the workout log" },
     },
     {
-      src: "/assets/museum/loadnote-ja-02-calendar.png",
-      srcEn: "/assets/museum/loadnote-en-02-calendar.png",
+      src: "/assets/museum/loadnote-ja-02-calendar.webp",
+      srcEn: "/assets/museum/loadnote-en-02-calendar.webp",
       alt: { ja: "トレーニングした日と選んだ日の種目を表示するカレンダー", en: "Calendar showing workout days and exercises on the selected date" },
     },
     {
-      src: "/assets/museum/loadnote-ja-03-progress.png",
-      srcEn: "/assets/museum/loadnote-en-03-progress.png",
+      src: "/assets/museum/loadnote-ja-03-progress.webp",
+      srcEn: "/assets/museum/loadnote-en-03-progress.webp",
       alt: { ja: "ベンチプレスの最大重量の推移を示すグラフ", en: "Chart showing changes in the heaviest bench press set over time" },
+    },
+    {
+      src: "/assets/museum/loadnote-ja-04-notes.webp",
+      srcEn: "/assets/museum/loadnote-en-04-notes.webp",
+      alt: { ja: "その日のトレーニング記録に残したメモ", en: "A note saved with the day's workout" },
     },
   ],
   features: [
@@ -72,7 +77,7 @@ export const loadNote: AppProfile = {
   faq: [
     {
       question: { ja: "今すぐダウンロードできますか？", en: "Can I download LoadNote now?" },
-      answer: { ja: "現在開発中です。App Storeでの公開時期は未定です。", en: "LoadNote is in development. An App Store release date has not been announced." },
+      answer: { ja: "App Storeの公開審査に提出済みです。配信開始までお待ちください。", en: "LoadNote has been submitted for App Store review. Downloads will be available once it is released." },
     },
     {
       question: { ja: "種目を追加できますか？", en: "Can I add my own exercises?" },

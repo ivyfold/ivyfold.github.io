@@ -52,12 +52,13 @@ const gallery = [
     summary: "重量と回数を残す筋トレノート",
     overviewDescription: "過去のトレーニングを今日の記録にコピーしたり、カレンダーで種目ごとの変化を振り返ったりできます。",
     entranceIcon: "loadnote-display-icon.webp",
-    displayBackground: "loadnote-exhibit-stage.webp",
-    phone: "loadnote-ja-01-log.png",
+    displayBackground: "loadnote-notebook-background.webp",
+    phone: "loadnote-ja-01-log.webp",
     frames: [
-      { image: "loadnote-ja-01-log.png", title: "トレーニング記録", caption: "セットごとに重量と回数を記録", description: "「記録」で過去のトレーニングを開くと、完了したセットを1種目ずつ、または全種目まとめて今日の記録にコピーできます。" },
-      { image: "loadnote-ja-02-calendar.png", title: "カレンダー", caption: "鍛えた日を振り返る", description: "カレンダーで日付を選ぶと、その日の種目やセットを確認できます。" },
-      { image: "loadnote-ja-03-progress.png", title: "種目別の推移", caption: "最大重量の変化を確認", description: "カレンダーの「種目別」で種目と期間を選び、記録の変化をグラフで振り返れます。" },
+      { image: "loadnote-ja-01-log.webp", title: "トレーニング記録", caption: "セットごとに重量と回数を記録", description: "種目を選び、重量と回数を入力してセットを追加。その日の記録を種目ごとに確認できます。" },
+      { image: "loadnote-ja-02-calendar.webp", title: "カレンダー", caption: "鍛えた日を振り返る", description: "カレンダーで日付を選ぶと、その日の種目やセットを確認できます。" },
+      { image: "loadnote-ja-03-progress.webp", title: "種目別の推移", caption: "最大重量の変化を確認", description: "カレンダーの「種目別」で種目と期間を選び、記録の変化をグラフで振り返れます。" },
+      { image: "loadnote-ja-04-notes.webp", title: "トレーニングメモ", caption: "その日の気づきを残す", description: "フォームの気づきや次の目標を、その日のトレーニングにメモできます。" },
     ],
   },
   {
@@ -77,7 +78,7 @@ export function galleryFor(language, profiles) {
     const { previewStatus } = profile;
     return {
       ...room,
-      ...(english && room.id === "loadnote" ? { phone: "loadnote-en-01-log.png" } : {}),
+      ...(english && room.id === "loadnote" ? { phone: "loadnote-en-01-log.webp" } : {}),
       previewStatus,
       name: profile.name,
       slug: profile.slug,

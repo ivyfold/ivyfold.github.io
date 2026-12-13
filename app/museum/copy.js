@@ -136,22 +136,28 @@ export const englishFrames = {
     caption: "Use clues to reveal tiles",
     description: "Follow the numbered clues to uncover safe squares.",
   },
-  "loadnote-ja-01-log.png": {
-    image: "loadnote-en-01-log.png",
+  "loadnote-ja-01-log.webp": {
+    image: "loadnote-en-01-log.webp",
     title: "Workout log",
     caption: "Log weights and reps for each set",
-    description: "Open a past workout in Log to copy completed sets to today. Choose one exercise or copy all exercises from that day.",
+    description: "Choose an exercise, enter the weight and reps, and add the set. Review today's sets by exercise.",
   },
-  "loadnote-ja-02-calendar.png": {
-    image: "loadnote-en-02-calendar.png",
+  "loadnote-ja-02-calendar.webp": {
+    image: "loadnote-en-02-calendar.webp",
     title: "Workout calendar",
     caption: "Look back at workout days",
     description: "Select a date in Calendar to review the exercises and sets you logged that day.",
   },
-  "loadnote-ja-03-progress.png": {
-    image: "loadnote-en-03-progress.png",
+  "loadnote-ja-03-progress.webp": {
+    image: "loadnote-en-03-progress.webp",
     title: "Progress by exercise",
     caption: "Track your heaviest sets",
     description: "In Calendar, choose By Exercise, then select an exercise and a time range to see how your results have changed.",
+  },
+  "loadnote-ja-04-notes.webp": {
+    image: "loadnote-en-04-notes.webp",
+    title: "Workout notes",
+    caption: "Save a note for the day",
+    description: "Keep cues about your form or your next goal alongside the workout you logged that day.",
   },
 };

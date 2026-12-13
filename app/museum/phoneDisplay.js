@@ -26,7 +26,7 @@ const palettes = {
   loadnote: {
     top: "#f2e9d6", bottom: "#d3d3b9", glow: "#fbf3e0",
     name: "#273329", lead: "#495640", shadow: "#131a135e",
-    wallpaper: { focusX: .8, tint: "#17271ad9", name: "#fff5dd", lead: "#f0ebd5" },
+    wallpaper: { focusX: .5, tint: "#f7edda40" },
   },
 };
 
