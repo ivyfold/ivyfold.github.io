@@ -5,7 +5,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop エントランス",
     title: "iPhoneアプリの作品集",
     catchphrase: "日常を少し楽しくする、iPhoneアプリ。",
-    introPhrases: ["観葉植物のお世話、", "ホーム画面のミニゲーム、", "筋トレの記録。"],
+    introPhrases: ["観葉植物のお世話、", "ミニゲームやレース、", "筋トレの記録。"],
     introEnd: "作ったアプリを、小さな美術館に並べました。",
     carouselLabel: "アプリアイコンの展示",
     swipeHint: "左右にスワイプして選ぶ",
@@ -38,7 +38,7 @@ export const museumCopy = {
     entranceLabel: "ivy develop entrance",
     title: "An iPhone app collection",
     catchphrase: "iPhone apps that make everyday life a little more fun.",
-    introPhrases: ["Plant care, ", "Home Screen mini-games, ", "and a workout journal."],
+    introPhrases: ["Plant care, ", "games and races, ", "and a workout journal."],
     introEnd: "I made these apps and put them on display in a small museum.",
     carouselLabel: "App icon exhibit",
     swipeHint: "Swipe to browse",
@@ -82,6 +82,11 @@ export const englishApps = {
     summary: "A workout journal for weights and reps",
     displayTagline: "Log weights and reps",
     overviewDescription: "Copy a past workout to today or review your progress for each exercise in the calendar.",
+  },
+  yolkaboo: {
+    summary: "A side-scrolling egg delivery race",
+    displayTagline: "An egg delivery race",
+    overviewDescription: "Use the gas and brake to toss the egg and catch it in your cart across 60 tracks in six regions.",
   },
 };
 

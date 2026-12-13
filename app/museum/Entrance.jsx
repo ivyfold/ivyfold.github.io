@@ -34,16 +34,23 @@ export function Entrance({ gallery: apps, copy, alternateLanguagePath }) {
     return engine.current?.pick(event.clientX, event.clientY);
   }
 
-  function selectApp(id) {
-    const appIndex = apps.findIndex((app) => app.id === id);
-    if (appIndex >= 0) select(appIndex);
+  function visitApp(id) {
+    const app = apps.find((candidate) => candidate.id === id);
+    if (!app) return;
+
+    const anchor = exhibitionAnchor(app);
+    if (window.location.hash === "#" + anchor) {
+      document.getElementById(anchor)?.scrollIntoView();
+    } else {
+      window.location.hash = anchor;
+    }
   }
 
-  const { index, dragging, pointer, move, select } = useIconOrbit(apps.length, position => {
+  const { index, dragging, pointer, move } = useIconOrbit(apps.length, position => {
     pose.current = position;
     engine.current?.setPosition(position);
     placeIconTargets(position);
-  }, { hitTest: hitIcon, onTap: selectApp });
+  }, { hitTest: hitIcon, onTap: visitApp });
   const activeApp = apps[index];
 
   useEffect(() => {
@@ -110,7 +117,7 @@ export function Entrance({ gallery: apps, copy, alternateLanguagePath }) {
           {apps.map((app, appIndex) => (
             <button key={app.id} type="button" className="ivy-icon-target" data-orbit-tile={app.id}
               aria-label={app.name} aria-pressed={appIndex === index} onClick={(event) => {
-                if (event.detail === 0) selectApp(app.id);
+                if (event.detail === 0) visitApp(app.id);
               }}>
               {fallback && (app.previewStatus && !app.entranceIcon
                 ? <span className="ivy-placeholder-icon" aria-hidden="true" />

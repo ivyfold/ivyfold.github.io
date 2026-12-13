@@ -78,6 +78,14 @@
   overflow-wrap: anywhere;
 }
 
+.museum-guide-document {
+  display: block;
+  width: 100%;
+  height: min(60dvh, 520px);
+  border: 1px solid var(--guide-rule);
+  border-radius: 4px;
+}
+
 .museum-guide-dialog :is(button, a, summary):focus-visible {
   outline: 2px solid #80511e;
   outline-offset: 3px;

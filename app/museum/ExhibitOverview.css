@@ -47,6 +47,14 @@
   --exhibit-shelf-clearance: 10%;
 }
 
+.exhibit-overview[data-app="yolkaboo"] {
+  --exhibit-background: #0d2c49;
+  --exhibit-text: #fff8e9;
+  --exhibit-muted: #d2e5f4;
+  --exhibit-action: #ffdf90;
+  --exhibit-edge: #b3c9de;
+}
+
 .exhibit-overview::backdrop { background: #16100cbd; }
 
 .exhibit-overview-layout {

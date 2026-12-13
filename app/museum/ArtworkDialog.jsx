@@ -26,7 +26,7 @@ function ExhibitOverview({ art, copy, onClose }) {
           <a className={room.store ? "exhibit-overview-detail" : "exhibit-overview-primary"} href={room.detailsPath}>
             {copy.details} <ArrowUpRight className="ui-icon" aria-hidden="true" />
           </a>
-          {!room.store && <span className="exhibit-overview-status">{copy.inDevelopment}</span>}
+          {!room.store && <span className="exhibit-overview-status">{room.status ?? copy.inDevelopment}</span>}
         </div>
       </div>
       <div className="exhibit-overview-stage">

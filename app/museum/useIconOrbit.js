@@ -68,11 +68,6 @@ export function useIconOrbit(iconCount, onPose, { hitTest, onTap } = {}) {
     settle(base + direction);
   }
 
-  function select(nextIndex) {
-    const nearestTurn = Math.round((orbit.current.position - nextIndex) / iconCount);
-    settle(nearestTurn * iconCount + nextIndex);
-  }
-
   function onPointerDown(event) {
     const state = orbit.current;
     if (!event.isPrimary || event.button !== 0 || state.gesture
@@ -149,5 +144,5 @@ export function useIconOrbit(iconCount, onPose, { hitTest, onTap } = {}) {
       if (!orbit.current.gesture?.started) endGesture(event);
     },
   };
-  return { index, dragging, pointer, move, select };
+  return { index, dragging, pointer, move };
 }

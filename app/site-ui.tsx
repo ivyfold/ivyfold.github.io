@@ -66,6 +66,10 @@ function otherLanguage(language: Language): Language {
   return language === "ja" ? "en" : "ja";
 }
 
+function documentHref(app: AppProfile, language: Language, kind: "support" | "privacy" | "terms") {
+  return app.documentLinks?.[kind]?.[language] ?? `/${language}/${kind}/${app.slug}`;
+}
+
 function screenshotSrc(shot: AppProfile["screenshots"][number], language: Language) {
   return language === "en" ? (shot.srcEn ?? shot.src) : shot.src;
 }
@@ -162,9 +166,9 @@ export function SiteFooter({ language }: { language: Language }) {
           <div key={app.slug}>
             <strong>{app.name}</strong>
             <Link href={`/${language}/apps/${app.slug}`}>{t.apps}</Link>
-            <Link href={`/${language}/support/${app.slug}`}>{t.support}</Link>
-            {app.privacy && <Link href={`/${language}/privacy/${app.slug}`}>{t.privacy}</Link>}
-            {app.terms && <Link href={`/${language}/terms/${app.slug}`}>{t.terms}</Link>}
+            <Link href={documentHref(app, language, "support")}>{t.support}</Link>
+            {(app.privacy || app.documentLinks?.privacy) && <Link href={documentHref(app, language, "privacy")}>{t.privacy}</Link>}
+            {(app.terms || app.documentLinks?.terms) && <Link href={documentHref(app, language, "terms")}>{t.terms}</Link>}
           </div>
         ))}
       </div>
@@ -182,9 +186,10 @@ function museumProfile(app: AppProfile, language: Language) {
     slug: app.slug,
     store: app.appStoreUrl,
     previewStatus: app.hideDetails ? app.tagline[language] : null,
-    supportPath: `/${language}/support/${app.slug}`,
-    privacyPath: app.privacy ? `/${language}/privacy/${app.slug}` : null,
-    termsPath: app.terms ? `/${language}/terms/${app.slug}` : null,
+    status: app.status?.[language] ?? null,
+    supportPath: documentHref(app, language, "support"),
+    privacyPath: app.privacy || app.documentLinks?.privacy ? documentHref(app, language, "privacy") : null,
+    termsPath: app.terms || app.documentLinks?.terms ? documentHref(app, language, "terms") : null,
   };
 }
 
@@ -196,6 +201,9 @@ function museumDocuments(app: AppProfile, language: Language) {
         <LegalIntro appSlug={app.slug} language={language} document={document} />
         <LegalContent document={document} />
       </>
+    ) : app.documentLinks?.[kind] ? (
+      <iframe className="museum-guide-document" src={documentHref(app, language, kind)}
+        title={`${app.name} ${copy[language][kind]}`} />
     ) : null;
   }
 
@@ -204,6 +212,9 @@ function museumDocuments(app: AppProfile, language: Language) {
       <>
         <SupportIntro language={language} />
         <SupportContent language={language} app={app} inDialog />
+        {app.documentLinks?.support && (
+          <p><Link href={documentHref(app, language, "support")}>{copy[language].supportLink}</Link></p>
+        )}
       </>
     ),
     privacy: legal("privacy"),
@@ -225,12 +236,14 @@ export function HomePage({ language }: { language: Language }) {
           widgetgame: museumProfile(apps.widgetplay, language),
           studyseed: museumProfile(apps.studyseed, language),
           loadnote: museumProfile(apps.loadnote, language),
+          yolkaboo: museumProfile(apps.yolkaboo, language),
         }}
         documents={{
           leafia: museumDocuments(apps.leafia, language),
           widgetgame: museumDocuments(apps.widgetplay, language),
           studyseed: museumDocuments(apps.studyseed, language),
           loadnote: museumDocuments(apps.loadnote, language),
+          yolkaboo: museumDocuments(apps.yolkaboo, language),
         }}
       />
     </main>
@@ -294,7 +307,7 @@ export function AppPage({ language, app }: { language: Language; app: AppProfile
                   {t.comingSoon}
                 </span>
               )}
-              <Link className="button button-secondary" href={`/${language}/support/${app.slug}`}>
+              <Link className="button button-secondary" href={documentHref(app, language, "support")}>
                 {t.supportLink}
               </Link>
             </div>
@@ -323,7 +336,7 @@ export function AppPage({ language, app }: { language: Language; app: AppProfile
             <span className="section-index">01</span>
             <p>{t.features}</p>
             <h2>
-              {language === "ja" ? "毎日の中で、\nちゃんと役立つ。" : "Designed to feel useful,\nevery single day."}
+              {app.featureHeading?.[language] ?? (language === "ja" ? "毎日の中で、\nちゃんと役立つ。" : "Designed to feel useful,\nevery single day.")}
             </h2>
           </div>
           <div className="feature-grid">
@@ -426,7 +439,7 @@ export function AppPage({ language, app }: { language: Language; app: AppProfile
             {app.appStoreUrl ? (
               <a className="button button-primary" href={app.appStoreUrl}>{t.getApp}</a>
             ) : (
-              <Link className="button button-primary" href={`/${language}/support/${app.slug}`}>
+              <Link className="button button-primary" href={documentHref(app, language, "support")}>
                 {t.supportLink}
               </Link>
             )}
@@ -518,11 +531,11 @@ export function SupportPage({
           <SupportIntro language={language} />
         </header>
         <SupportContent language={language} app={app} />
-        {(app.privacy || app.terms) && <nav className="support-legal-links" aria-label={`${app.name} legal`}>
-          {app.privacy && <Link href={`/${language}/privacy/${app.slug}`}>
+        {(app.privacy || app.terms || app.documentLinks?.privacy || app.documentLinks?.terms) && <nav className="support-legal-links" aria-label={`${app.name} legal`}>
+          {(app.privacy || app.documentLinks?.privacy) && <Link href={documentHref(app, language, "privacy")}>
             {t.privacy}
           </Link>}
-          {app.terms && <Link href={`/${language}/terms/${app.slug}`}>
+          {(app.terms || app.documentLinks?.terms) && <Link href={documentHref(app, language, "terms")}>
             {t.terms}
           </Link>}
         </nav>}
@@ -589,7 +602,7 @@ export function LegalPage({
       <main className="legal-page section-shell">
         <DecorativeBackdrop variant="quiet" />
         <header className="legal-header">
-          <Link className="breadcrumb" href={`/${language}/support/${app.slug}`}>
+          <Link className="breadcrumb" href={documentHref(app, language, "support")}>
             ← {app.name} {t.support}
           </Link>
           <span className="eyebrow">{kind.toUpperCase()}</span>

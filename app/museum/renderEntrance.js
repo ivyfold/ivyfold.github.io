@@ -6,6 +6,7 @@ const bodyColors = {
   studyseed: "#d4a271",
   widgetgame: "#403171",
   loadnote: "#91472d",
+  yolkaboo: "#146798",
 };
 
 export function projectIcon(index, position, width, height, iconCount) {

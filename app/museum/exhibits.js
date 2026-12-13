@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { place } from "./gallery-path.js";
 import { appOverview, guideLinks } from "./museum.js";
-import { makeDumbbellProp, makeGameProp } from "./exhibitProps.js";
+import { makeDumbbellProp, makeGameProp, makeYolkabooProp } from "./exhibitProps.js";
 import { makePlantProp } from "./pedestalPlant.js";
 import { createPhoneDisplay } from "./phoneDisplay.js";
 
@@ -24,6 +24,7 @@ const pedestalProps = {
   leafia: makePlantProp,
   widgetgame: makeGameProp,
   loadnote: makeDumbbellProp,
+  yolkaboo: makeYolkabooProp,
 };
 
 function drawExpandIcon(ctx, x, y, size) {

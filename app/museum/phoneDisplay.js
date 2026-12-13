@@ -28,6 +28,11 @@ const palettes = {
     name: "#273329", lead: "#495640", shadow: "#131a135e",
     wallpaper: { focusX: .5, tint: "#f7edda40" },
   },
+  yolkaboo: {
+    top: "#d7f2ff", bottom: "#3c8bb9", glow: "#fff5d2",
+    name: "#12314c", lead: "#153956", shadow: "#0b315984",
+    wallpaper: { focusX: .57, tint: "#0b365bba", name: "#fff8df", lead: "#fff5dc" },
+  },
 };
 
 function breakPoints(text) {

@@ -2371,6 +2371,14 @@ body {
   background: #e9e7d8;
 }
 
+.app-page-yolkaboo .product-hero {
+  background: #e9f4f8;
+}
+
+.app-page-yolkaboo .product-halo {
+  background: radial-gradient(circle at 48% 50%, #f7d88f, transparent 67%);
+}
+
 
 .product-name {
   margin-top: 32px;

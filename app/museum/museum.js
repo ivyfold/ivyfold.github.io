@@ -1,4 +1,5 @@
 import { englishApps, englishFrames } from "./copy.js";
+import { yolkabooFrames } from "../yolkaboo-screens.js";
 
 const assetRoot = "/assets/museum/";
 export const asset = (name) => assetRoot + name;
@@ -67,6 +68,15 @@ const gallery = [
     entranceIcon: "studyseed-icon.png",
     frames: [],
   },
+  {
+    id: "yolkaboo",
+    name: "Yolkaboo",
+    summary: "たまごを運ぶ横スクロールレース",
+    displayTagline: "たまごを運ぶレース",
+    overviewDescription: "アクセルとブレーキでたまごを跳ね上げ、荷台で受け止めながら6エリア・60コースを走ります。",
+    entranceIcon: "yolkaboo-display-icon.webp",
+    frames: yolkabooFrames("ja"),
+  },
 ];
 
 export const exhibitCount = gallery.length;
@@ -75,11 +85,15 @@ export function galleryFor(language, profiles) {
   return gallery.map((room) => {
     const profile = profiles[room.id];
     const english = language === "en";
-    const { previewStatus } = profile;
+    const { previewStatus, status } = profile;
+    const frames = room.id === "yolkaboo" ? yolkabooFrames(language)
+      : english ? room.frames.map((frame) => ({ ...frame, ...englishFrames[frame.image] })) : room.frames;
+    const phone = room.phone && room.phone !== room.frames[0]?.image ? room.phone : frames[0]?.image;
     return {
       ...room,
-      ...(english && room.id === "loadnote" ? { phone: "loadnote-en-01-log.webp" } : {}),
+      phone,
       previewStatus,
+      status,
       name: profile.name,
       slug: profile.slug,
       detailsPath: "/" + language + "/apps/" + profile.slug,
@@ -90,7 +104,7 @@ export function galleryFor(language, profiles) {
       summary: previewStatus ?? (english ? englishApps[room.id].summary : room.summary),
       overviewDescription: previewStatus ?? (english ? englishApps[room.id].overviewDescription : room.overviewDescription),
       displayTagline: previewStatus ?? (english ? englishApps[room.id].displayTagline : room.displayTagline ?? room.summary),
-      frames: english ? room.frames.map((frame) => ({ ...frame, ...englishFrames[frame.image] })) : room.frames,
+      frames,
     };
   });
 }

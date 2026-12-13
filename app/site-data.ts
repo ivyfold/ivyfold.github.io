@@ -1,9 +1,10 @@
 import leafiaLegal from "./leafia-legal.json";
 import { studySeed } from "./studyseed-data";
 import { loadNote } from "./loadnote-data";
+import { yolkaboo } from "./yolkaboo-data";
 
 export type Language = "ja" | "en";
-export type AppSlug = "leafia" | "widgetplay" | "studyseed" | "loadnote";
+export type AppSlug = "leafia" | "widgetplay" | "studyseed" | "loadnote" | "yolkaboo";
 
 export type LocalizedText = Record<Language, string>;
 
@@ -29,6 +30,8 @@ export type AppProfile = {
   appStoreUrl: string | null;
   status?: LocalizedText;
   screenshotNotice?: LocalizedText;
+  featureHeading?: LocalizedText;
+  documentLinks?: Partial<Record<"support" | "privacy" | "terms", LocalizedText>>;
   screenshots: Array<{ src: string; srcEn?: string; alt: LocalizedText }>;
   features: Array<{ title: LocalizedText; body: LocalizedText; mark: string }>;
   facts: Array<LocalizedText>;
@@ -68,12 +71,12 @@ export const siteConfig = {
     ja: {
       title: "iPhoneアプリの作品集",
       description:
-        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ホーム画面のミニゲーム、筋トレの記録。作ったアプリを、小さな美術館に並べました。",
+        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ミニゲームやレース、筋トレの記録。作ったアプリを、小さな美術館に並べました。",
     },
     en: {
       title: "A collection of iPhone apps",
       description:
-        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, Home Screen games, and workout logs.",
+        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, games, and workout logs.",
     },
   },
 };
@@ -555,6 +558,7 @@ export const apps: Record<AppSlug, AppProfile> = {
   },
   loadnote: loadNote,
   studyseed: studySeed,
+  yolkaboo,
 };
 
 export const supportedLanguages: Language[] = ["ja", "en"];
