@@ -1,30 +1,56 @@
 import * as THREE from "three";
 import { asset } from "./museum.js";
 
-const bodyColors = {
-  leafia: "#e8d5ad",
-  studyseed: "#d4a271",
-  widgetgame: "#403171",
-  loadnote: "#91472d",
-  yolkaboo: "#146798",
-};
-
+// Project a fixed span of the turntable. New exhibits enter behind the
+// outermost visible plinth instead of reducing the space between all icons.
 export function projectIcon(index, position, width, height, iconCount) {
-  const angle = (index - position) * (2 * Math.PI / iconCount);
-  const depth = Math.cos(angle);
-  const perspective = 2 / (3 - depth);
-  const isNarrow = width <= 700;
-  const size = isNarrow ? Math.min(width * .43, height * .255) : Math.min(width * .235, height * .353);
-  const narrowSpread = iconCount > 3 ? .340 : .382;
-  const frontY = height * (isNarrow ? .674 : .701);
-  const verticalTravel = Math.min(height * (isNarrow ? .196 : .274), size * .95);
+  const offset = index - position;
+  const slot = offset - Math.round(offset / iconCount) * iconCount;
+  const distance = Math.abs(slot);
+  const portrait = width <= .8 * height;
+  const compact = width < 1.2 * height || iconCount < 5;
+  const limit = Math.min(compact ? 1.5 : 2.5, iconCount / 2);
+  const reveal = iconCount < 3 ? 1 : 1 - THREE.MathUtils.smoothstep(distance, limit - .5, limit);
+  const angle = slot * (compact ? 1 : .555);
+  const size = compact ? Math.min(.368 * width, .305 * height) : Math.min(.188 * width, .324 * height);
+  const depth = 1 / (1 + (compact ? .93 : .62) * distance ** 2 / (1 + .43 * distance ** 2));
   return {
-    x: width * (.5 + Math.sin(angle) * (isNarrow ? narrowSpread : .55 * perspective)),
-    y: frontY - verticalTravel * (1 - perspective),
-    scale: size * perspective,
+    x: width * (.5 + Math.sin(angle) * (compact ? .395 : .365)),
+    y: height * ((portrait ? .716 : .74) - (1 - depth) * (compact ? .123 : .16)),
+    scale: size * depth * reveal,
+    visible: reveal > .01,
     depth,
-    yaw: -Math.sin(angle) * .56,
+    yaw: -Math.sin(angle) * .36,
   };
+}
+
+// The same bands of reflected hall light run across the polished rim and foot.
+function brassMaterial() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const bands = ctx.createLinearGradient(0, 0, 256, 0);
+  const stops = [
+    [0, "#512605"], [.08, "#b5762e"], [.13, "#ffda87"], [.19, "#5a2d06"],
+    [.26, "#8a5322"], [.33, "#efbe70"], [.365, "#fff8e1"], [.39, "#d38f3f"],
+    [.45, "#814412"], [.57, "#ac6626"], [.63, "#f8b44f"], [.65, "#fffbe3"],
+    [.68, "#d18a39"], [.77, "#522609"], [.88, "#bb7931"], [.92, "#ffdf9c"], [1, "#633110"],
+  ];
+  for (const [at, color] of stops) bands.addColorStop(at, color);
+  ctx.fillStyle = bands;
+  ctx.fillRect(0, 0, 256, 256);
+  const sky = ctx.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, "#ffda8899");
+  sky.addColorStop(.22, "#fff1cbd9");
+  sky.addColorStop(.45, "#fbb34c00");
+  sky.addColorStop(.56, "#361b081f");
+  sky.addColorStop(.75, "#190c04c9");
+  sky.addColorStop(1, "#eda8537a");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 256, 256);
+  const matcap = new THREE.CanvasTexture(canvas);
+  matcap.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshMatcapMaterial({ matcap, toneMapped: false });
 }
 
 function tileShape() {
@@ -78,21 +104,10 @@ export function renderEntrance(canvas, apps, onFallback) {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
-
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 9000);
   const ray = new THREE.Raycaster();
   const cursor = new THREE.Vector2();
-  camera.position.z = 3200;
-  const lighting = new THREE.HemisphereLight("#fff6e7", "#ad8065", 2.5);
-  const key = new THREE.DirectionalLight("#fff1d5", 2.7);
-  key.position.set(-450, 740, 580);
-  const contour = new THREE.DirectionalLight("#ffd7a8", 1.2);
-  contour.position.set(370, 560, -350);
-  scene.add(lighting, key, contour);
-
   let width = 0;
   let height = 0;
   let position = 0;
@@ -107,19 +122,17 @@ export function renderEntrance(canvas, apps, onFallback) {
     return map;
   }
 
-  const stone = new THREE.MeshStandardMaterial({
-    color: "#d4b796", map: texture("ivy-pedestal.jpg"), roughness: .67, metalness: .035,
-  });
+  const brass = brassMaterial();
   const shape = tileShape();
   const frame = new THREE.ExtrudeGeometry(shape, {
-    depth: .135, bevelEnabled: true, bevelThickness: .026, bevelSize: .026, bevelSegments: 5, curveSegments: 20,
+    depth: .085, bevelEnabled: true, bevelThickness: .022, bevelSize: .022, bevelSegments: 5, curveSegments: 20,
   });
   const face = tileFace(shape);
   const plinth = new THREE.LatheGeometry([
-    [0, 0], [.492, 0], [.535, .009], [.539, .021], [.539, .091],
-    [.527, .114], [.507, .127], [0, .127],
+    [0, 0], [.5, 0], [.522, .004], [.525, .01], [.525, .065],
+    [.523, .071], [.518, .075], [.502, .08], [0, .08],
   ].map(([radius, height]) => new THREE.Vector2(radius, height)), 96);
-  const shadowGeometry = new THREE.PlaneGeometry(1.95, .24);
+  const shadowGeometry = new THREE.PlaneGeometry(1.65, .185);
   const shadowMap = floorShadowTexture();
   const displays = apps.map(app => {
     const shadow = new THREE.MeshBasicMaterial({
@@ -127,48 +140,47 @@ export function renderEntrance(canvas, apps, onFallback) {
     });
     const group = new THREE.Group();
     const object = new THREE.Group();
-    const side = new THREE.MeshStandardMaterial({
-      color: bodyColors[app.id] ?? "#d4b796", roughness: .29, metalness: .16,
-    });
     const showsIcon = !app.previewStatus || Boolean(app.entranceIcon);
     const art = new THREE.MeshBasicMaterial({
-      color: showsIcon ? "#ffffff" : "#b78c64",
-      map: showsIcon ? texture(app.entranceIcon ?? app.id + "-icon.png") : null,
+      color: showsIcon ? "#fff8eb" : "#b78c64",
+      map: showsIcon ? texture(app.entranceIcon) : null,
       toneMapped: false,
     });
-    const base = new THREE.Mesh(plinth, stone);
-    base.rotation.x = .22;
+    const base = new THREE.Mesh(plinth, brass);
+    base.rotation.x = .102;
     base.scale.z = .91;
     const support = new THREE.Mesh(shadowGeometry, shadow);
-    support.position.set(.47, -.055, -.40);
+    support.position.set(.075, -.014, -.56);
     const contact = new THREE.Mesh(shadowGeometry, shadow);
-    contact.position.set(.06, -.090, -.38);
-    contact.scale.set(.61, .73, 1);
+    contact.position.set(0, -.035, -.55);
+    contact.scale.set(.77, .61, 1);
     contact.renderOrder = -1;
     support.renderOrder = -1;
-    const shell = new THREE.Mesh(frame, side);
-    shell.position.z = -.071;
+    const shell = new THREE.Mesh(frame, brass);
+    shell.position.z = -.0425;
     const artwork = new THREE.Mesh(face, art);
-    artwork.position.z = .091;
+    artwork.position.z = .065;
     shell.userData.appId = artwork.userData.appId = app.id;
     object.add(shell, artwork);
-    object.position.y = .637;
+    object.position.y = .595;
     group.add(base, object, support, contact);
     scene.add(group);
-    return { group, object, shadow };
+    return { group, object };
   });
-  const targets = displays.flatMap(({ object }) => object.children);
+  const targets = [];
 
   function paint() {
     pending = 0;
     if (destroyed || !width || !height) return;
-    displays.forEach(({ group, object, shadow }, index) => {
+    targets.length = 0;
+    displays.forEach(({ group, object }, index) => {
       const pose = projectIcon(index, position, width, height, apps.length);
-      group.position.set(pose.x - width / 2, height / 2 - pose.y + pose.scale * .106, pose.depth * 2 * width);
+      group.visible = pose.visible;
+      if (!pose.visible) return;
+      targets.push(...object.children);
+      group.position.set(pose.x - width / 2, height / 2 - pose.y + pose.scale * .049, pose.depth * width);
       group.scale.setScalar(pose.scale);
       object.rotation.y = pose.yaw;
-      // The rear pedestal is occluded, including its offset floor shadow.
-      shadow.opacity = .82 * THREE.MathUtils.smoothstep(pose.depth, -1, -.94);
     });
     renderer.render(scene, camera);
     painted = true;
@@ -227,6 +239,7 @@ export function renderEntrance(canvas, apps, onFallback) {
           if (object.material.map) resources.add(object.material.map);
         }
       });
+      brass.matcap.dispose();
       resources.forEach(resource => resource.dispose());
       renderer.dispose();
     },

@@ -1,14 +1,17 @@
 import { exhibitCount } from "./museum.js";
 
-const radius = 27;
 const exhibitSpacing = 13.05;
 
 export const start = 1.65;
 export const courtyardStart = start + (exhibitCount - 1) * exhibitSpacing + 15.95;
 export const finish = courtyardStart + 3.94;
 
+// Keep longer galleries within a semicircle without changing the spacing between exhibits.
+const pathLength = finish + .36;
+const radius = Math.max(27, pathLength / Math.PI);
+
 export const path = {
-  length: finish + .36,
+  length: pathLength,
   sample(distance) {
     const angle = distance / radius;
     return {

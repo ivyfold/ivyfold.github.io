@@ -4,6 +4,7 @@ import { appOverview, asset, guideLinks } from "./museum.js";
 import { courtyardStart, currentRoom, distanceLabel, exhibitionAnchor, finish } from "./gallery-path.js";
 import { renderGallery } from "./renderGallery.js";
 import { courtyardTitleLines } from "./courtyard.js";
+import { HallShowcase } from "./HallShowcase.jsx";
 import { SupportPlaques } from "./SupportPlaques.jsx";
 import "./DepthGallery.css";
 
@@ -159,6 +160,17 @@ export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, on
   }
 
   const room = currentRoom(rooms, distance);
+  // Start revealing each case just before the room anchor. Using the same
+  // distance for scrolling and deep links keeps the arrival view identical.
+  const showcase = rooms.findLast((candidate) => distance >= candidate.startAt - 1.8) ?? rooms[0];
+  const offset = distance - showcase.startAt;
+  const approach = Math.max(0, offset - .25) / 2.9;
+  const visibility = Math.max(0, Math.min(1, (3.15 - offset) / 1.3,
+    showcase === rooms[0] ? 1 : (offset + 1.8) / 1.6));
+  const inHall = visibility >= .5;
+  const entering = offset < 0;
+  const crossing = entering ? 1 - visibility : visibility;
+  const boundary = (crossing * 1.3 - .15) * 100 + "%";
   const atExhibit = ready && !staticMode && distance >= room.startAt;
   useEffect(() => {
     if (!atExhibit || room.previewStatus) return;
@@ -182,18 +194,21 @@ export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, on
     <section id="museum-gallery-panel" className="depth-gallery" tabIndex={-1}
       aria-label={copy.hallLabel}
       data-distance={distanceLabel(distance)} data-app={room.id} data-ready={ready}
-      data-courtyard={inCourtyard}>
+      data-courtyard={inCourtyard} style={{ "--hall-edge": boundary }}>
       <canvas ref={canvas} className="depth-canvas" aria-hidden="true"
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
         onPointerLeave={clearPointer} onPointerCancel={clearPointer} />
       <div className="depth-shade" aria-hidden="true" />
-      <div className="depth-plaque-stage" hidden={!ready}>
+      <div className="depth-plaque-stage" hidden={!ready || inHall}>
         <SupportPlaques copy={copy} rooms={rooms} anchorsRef={anchorsRef} onFollow={followGuide} />
       </div>
+      {visibility > 0 && <HallShowcase room={showcase} copy={copy} approach={approach}
+        entering={entering} visibility={visibility} onInspect={onInspect} onFollow={followGuide} />}
+      {visibility > 0 && visibility < 1 && <div className="hall-post" aria-hidden="true" />}
       <header className="depth-header">
-        <span>{copy.hallBrand}</span>
+        <a href="#entrance" aria-label={copy.entranceLabel}>ivy develop</a>
       </header>
-      {!ready ? <p className="depth-loading" role="status">{copy.loading}</p> : (
+      {visibility > .16 ? null : !ready ? <p className="depth-loading" role="status">{copy.loading}</p> : (
         inCourtyard ? (
           <>
             <NextNotice notice={nextNotice} className="depth-end-copy" />

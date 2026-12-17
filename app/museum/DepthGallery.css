@@ -31,18 +31,27 @@
 .depth-gallery[data-courtyard="true"] .depth-shade { opacity: .3; }
 .depth-gallery[data-courtyard="true"] .depth-header { visibility: hidden; }
 .depth-plaque-stage {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .depth-header {
   position: absolute;
-  inset: max(12px, env(safe-area-inset-top)) clamp(18px, 3.35vw, 56px) auto;
-  font-size: clamp(18px, 2.13vw, 34px);
+  inset: 0 0 auto;
+  font-size: clamp(23px, min(2.65vw, 4.9svh), 55px);
   letter-spacing: .055em;
   text-shadow: 0 3px 12px #100b06;
   pointer-events: none;
 }
+.depth-header > a {
+  position: absolute;
+  top: max(2.3svh, env(safe-area-inset-top) + 8px);
+  left: max(2.5vw, env(safe-area-inset-left) + 16px);
+  line-height: 44px;
+  text-shadow: 0 1px 4px #120901, 0 2px 13px #100b06;
+}
+.depth-header > * { pointer-events: auto; }
 .depth-caption {
   position: absolute;
   left: clamp(18px, 3.35vw, 56px);

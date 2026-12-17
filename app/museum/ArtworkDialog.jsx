@@ -12,7 +12,7 @@ function ExhibitOverview({ art, copy, onClose }) {
       </button>
       <div className="exhibit-overview-copy">
         <div className="exhibit-overview-identity">
-          <img src={asset(room.slug + "-display-icon.webp")} alt="" width="112" height="112" />
+          <img src={asset(room.entranceIcon)} alt="" width="112" height="112" />
           <h2 id="depth-artwork-title">{art.title}</h2>
         </div>
         <p className="exhibit-overview-summary">{room.summary}</p>

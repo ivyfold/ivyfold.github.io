@@ -193,6 +193,7 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
   const targets = [];
   const notices = [];
   const phoneDisplays = [];
+  const spotlights = [];
   const shades = [
     [0, "rgba(13,7,4,0.92)"], [.55, "rgba(16,10,7,0.55)"], [1, "rgba(16,10,7,0)"],
   ];
@@ -225,7 +226,7 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
   plinth.translate(0, .027 + bevel, 0);
   const plinthFoot = new THREE.BoxGeometry(2.012, .033, .920);
   const darkWood = new THREE.MeshStandardMaterial({ color: "#5c3520", map: materials.wood, roughness: .58 });
-  const edgeWood = new THREE.MeshStandardMaterial({ color: "#b58756", map: materials.wood, roughness: .5 });
+
   const frameWidth = .91;
   const trim = .027;
   const printWidth = frameWidth - trim * 2;
@@ -303,7 +304,7 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     const phoneCenter = plinthHeight + .014 + phoneHeight / 2;
     mesh(station, body, brass, .18, phoneCenter, -.070).castShadow = true;
     mesh(station, new THREE.ShapeGeometry(phoneShape, 12), dark, .18, phoneCenter, .061).scale.set(1.006, 1.004, 1);
-    const icon = room.previewStatus ? room.entranceIcon : `${room.slug}-display-icon.webp`;
+    const icon = room.entranceIcon;
     const display = createPhoneDisplay(room,
       icon ? texture(icon) : null,
       room.previewStatus ? null : texture(room.displayBackground ?? `${room.slug}-display-background.webp`));
@@ -314,7 +315,8 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     if (!room.previewStatus) {
       phone.userData.art = appOverview(room);
       targets.push(phone);
-
+    }
+    if (!room.previewStatus && Object.hasOwn(pedestalProps, room.id)) {
       mesh(station, propContact, shadow, -.66, plinthHeight + .002, .11).rotation.x = -Math.PI / 2;
       const displayProp = pedestalProps[room.id](texture, materials);
       displayProp.position.set(-.66, plinthHeight, .09);
@@ -334,6 +336,7 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
     exhibitLight.shadow.bias = -.0002;
     exhibitLight.shadow.normalBias = .012;
     station.add(exhibitLight, exhibitLight.target);
+    spotlights.push(exhibitLight);
 
     for (const frame of room.frames) {
       const hung = mounted(exhibit, frame.at, -3.067, true);
@@ -347,8 +350,8 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
       const box = mesh(hung, frameBack, darkWood, 0, frameCenter, .049);
       box.userData.art = art;
       for (const side of [-1, 1]) {
-        mesh(hung, frameStile, edgeWood, side * (frameWidth - trim) / 2, frameCenter, .087);
-        mesh(hung, frameRail, edgeWood, 0, frameCenter + side * (frameHeight - trim) / 2, .087);
+        mesh(hung, frameStile, brass, side * (frameWidth - trim) / 2, frameCenter, .087);
+        mesh(hung, frameRail, brass, 0, frameCenter + side * (frameHeight - trim) / 2, .087);
       }
       const print = mesh(hung, framePrint, new THREE.MeshBasicMaterial({
         map: texture(frame.image), toneMapped: false,
@@ -366,5 +369,5 @@ export function createExhibits(scene, rooms, texture, materials, copy) {
   }
 
   scene.add(exhibit);
-  return { targets, notices, phoneDisplays };
+  return { targets, notices, phoneDisplays, spotlights };
 }

@@ -20,6 +20,7 @@ export function appOverview(room) {
 const gallery = [
   {
     id: "leafia",
+    hall: "hall-leafia.webp",
     name: "Leafia",
     summary: "観葉植物のお世話を記録",
     overviewDescription: "水やりの予定や、日々の成長をひとつに。",
@@ -35,6 +36,7 @@ const gallery = [
   },
   {
     id: "widgetgame",
+    hall: "hall-widgetplay.webp",
     name: "WidgetGame",
     summary: "ホーム画面で遊べるミニゲーム",
     overviewDescription: "ナンプレやリバーシ、2048を、ちょっとした空き時間に。",
@@ -49,6 +51,7 @@ const gallery = [
   },
   {
     id: "loadnote",
+    hall: "hall-loadnote.webp",
     name: "LoadNote",
     summary: "重量と回数を残す筋トレノート",
     overviewDescription: "過去のトレーニングを今日の記録にコピーしたり、カレンダーで種目ごとの変化を振り返ったりできます。",
@@ -64,12 +67,14 @@ const gallery = [
   },
   {
     id: "studyseed",
+    hall: "hall-studyseed.webp",
     name: "書斎のたね",
     entranceIcon: "studyseed-icon.png",
     frames: [],
   },
   {
     id: "yolkaboo",
+    hall: "hall-yolkaboo.webp",
     name: "Yolkaboo",
     summary: "たまごを運ぶ横スクロールレース",
     displayTagline: "たまごを運ぶレース",
@@ -91,6 +96,7 @@ export function galleryFor(language, profiles) {
     const phone = room.phone && room.phone !== room.frames[0]?.image ? room.phone : frames[0]?.image;
     return {
       ...room,
+      entranceIcon: room.entranceIcon ?? room.id + "-icon.png",
       phone,
       previewStatus,
       status,

@@ -152,13 +152,13 @@ export function createHall(scene, path, textures = {}, courtyard) {
   const samples = range(0, path.length, Math.max(2, Math.ceil(path.length / 0.21)))
     .map((s) => ({ ...path.sample(s), s }));
   const stone = new THREE.MeshStandardMaterial({
-    color: textures.slate ? "#f1eeef" : "#45454b",
+    color: textures.slate ? "#8bbaa0" : "#244032",
     map: textures.slate ?? null,
     bumpMap: textures.slate ?? null,
     bumpScale: 0.031,
     roughness: 0.91,
     metalness: 0.02,
-    emissive: "#1d1c22",
+    emissive: "#10271c",
     emissiveIntensity: 0.84,
     side: THREE.DoubleSide,
   });
@@ -202,12 +202,13 @@ export function createHall(scene, path, textures = {}, courtyard) {
   );
 
   const led = new THREE.MeshBasicMaterial({ color: "#ffd7a5", toneMapped: false, side: THREE.DoubleSide });
-  const baseboard = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.68 });
+  const baseboard = new THREE.MeshStandardMaterial({ color: "#553320", roughness: 0.68 });
   const seam = new THREE.MeshStandardMaterial({ color: "#9e7547", metalness: 0.42, roughness: 0.42, emissive: "#392711", emissiveIntensity: 0.32 });
   group.add(
     stripMesh(samples, floorSection(-2.552, -2.513, 4.081), led),
     stripMesh(samples, floorSection(2.513 * RIGHT_CEILING_SCALE, 2.582 * RIGHT_CEILING_SCALE, 4.081), led),
     stripMesh(samples, wallSection(LEFT + 0.024, 0, 0.095), baseboard, reverse),
+    stripMesh(samples, wallSection(LEFT + 0.025, .095, .11), seam, reverse),
     stripMesh(samples, wallSection(RIGHT - 0.106, 0, 0.06), baseboard),
     stripMesh(samples, floorSection(0.64, 0.676, 0.0018), baseboard),
     stripMesh(samples, floorSection(0.651, 0.665, 0.0026), seam),

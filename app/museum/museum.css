@@ -20,6 +20,7 @@
 .museum-track[data-static="false"] .museum-view {
   position: sticky;
   top: 0;
+  --hall-edge: calc(115% - 130% * var(--museum-opening, 0));
   height: 100dvh;
   overflow: clip;
   isolation: isolate;
@@ -37,12 +38,15 @@
 
 .museum-track[data-static="false"] .museum-entry-layer {
   z-index: 1;
-  opacity: calc(1 - var(--museum-opening, 0));
-  transform: scale(calc(1 + var(--museum-approach, 0) * .18));
-  transform-origin: center 56%;
+  clip-path: inset(0 calc(100% - var(--hall-edge)) 0 0);
 }
 
-.museum-track[data-static="false"] :is(.ivy-intro, .ivy-actions, .ivy-language-switch) {
+.museum-track[data-static="false"] .ivy-entrance {
+  transform: scale(calc(1 + var(--museum-approach, 0) * .18));
+  transform-origin: center 52%;
+}
+
+.museum-track[data-static="false"] :is(.ivy-intro, .ivy-actions) {
   opacity: var(--museum-intro-ui, 1);
 }
 
@@ -52,12 +56,7 @@
 
 .museum-track[data-static="false"] .museum-view::after {
   content: "";
-  position: absolute;
   z-index: 2;
-  inset: 0;
-  background: radial-gradient(ellipse at 62% 45%, #21170fe3, #110c08);
-  opacity: calc(var(--museum-shadow, 0) * .76);
-  pointer-events: none;
 }
 
 .museum-experience .ui-icon {

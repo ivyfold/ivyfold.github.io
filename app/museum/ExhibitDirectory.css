@@ -1,0 +1,115 @@
+.ivy-directory-trigger {
+  position: absolute;
+  z-index: 4;
+  top: max(2.9svh, env(safe-area-inset-top) + 8px);
+  right: max(2.2vw, env(safe-area-inset-right) + 18px);
+  display: flex;
+  align-items: center;
+  gap: 1.35em;
+  min-height: 44px;
+  padding: 0;
+  color: #fff4db;
+  font: inherit;
+  font-size: clamp(17px, min(1.5vw, 2.8svh), 32px);
+  line-height: 1.2;
+  text-shadow: 0 1px 5px #1c0e04, 0 0 14px #1c0e04;
+  cursor: pointer;
+}
+
+.ivy-directory-trigger::after {
+  content: "";
+  width: 1.66em;
+  height: .72em;
+  border-block: 2px solid;
+  filter: drop-shadow(0 1px 3px #1c0e04);
+}
+
+.ivy-directory-trigger:hover,
+.ivy-directory-language:hover {
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+
+html:has(.ivy-directory[open]) { overflow: hidden; }
+
+.ivy-directory {
+  --brass: #cfb17e;
+  width: min(460px, calc(100% - 32px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--brass);
+  border-radius: 8px;
+  color: #fff4dd;
+  background: linear-gradient(145deg, #233f33, #11261e);
+  box-shadow: 0 16px 80px #0f090699;
+}
+
+.ivy-directory::backdrop { background: #160d06a8; }
+
+.ivy-directory-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  padding: 12px clamp(16px, 4vw, 28px) 6px;
+}
+
+.ivy-directory :is(header, button, a) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ivy-directory header { justify-content: space-between; margin-bottom: 8px; }
+.ivy-directory h2 { margin: 0; font-size: 1.5rem; }
+.ivy-directory button { width: 44px; justify-content: center; cursor: pointer; }
+.ivy-directory button:hover { color: var(--brass); }
+
+.ivy-directory nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--brass);
+}
+
+.ivy-directory nav a {
+  gap: 14px;
+  padding: 12px 5px;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.ivy-directory nav a + a { border-top: 1px solid #cfb17e52; }
+.ivy-directory nav a:hover { background: #ffefd310; }
+.ivy-directory nav img { border-radius: 22%; flex: none; }
+.ivy-directory nav span { flex: 1; overflow-wrap: anywhere; }
+.ivy-directory nav svg { color: var(--brass); flex: none; }
+
+.ivy-directory nav small {
+  display: block;
+  margin-top: 4px;
+  color: #e2d7c3;
+  font: 400 .8rem / 1.5 var(--ui-font);
+}
+
+.ivy-directory-language {
+  align-self: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+  font: 500 .9rem / 1.4 var(--ui-font);
+}
+
+.ivy-directory-trigger:focus-visible,
+.ivy-directory :focus-visible { outline: 2px solid #ffe2a8; }
+.ivy-directory nav a:focus-visible { outline-offset: -2px; }
+
+@media (max-width: 700px) {
+  .ivy-directory-trigger {
+    top: max(3svh, env(safe-area-inset-top) + 9px);
+    gap: .75em;
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 510px) and (orientation: landscape) {
+  .ivy-directory-trigger { top: 0; }
+}

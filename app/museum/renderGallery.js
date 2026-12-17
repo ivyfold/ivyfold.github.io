@@ -198,6 +198,18 @@ export function renderGallery(canvas, rooms, onReady, onUnavailable, onPlaques, 
   function paint() {
     pending = 0;
     if (destroyed) return;
+    // Each shadow map consumes a WebGL texture unit. Keep a constant light
+    // count, including one station behind the viewer as they turn to a frame.
+    const lightLimit = 5;
+    if (spotlights.length > lightLimit) {
+      const station = rooms.findLastIndex((room) => room.startAt <= distance);
+      const first = THREE.MathUtils.clamp(station - 1, 0, spotlights.length - lightLimit);
+      spotlights.forEach((light, index) => {
+        const visible = index >= first && index < first + lightLimit;
+        if (visible && !light.visible) renderer.shadowMap.needsUpdate = true;
+        light.visible = visible;
+      });
+    }
     cameraPose(camera, distance, rooms, courtyard.target);
     camera.updateMatrixWorld();
     if (pointerPosition) refreshHover();
@@ -235,7 +247,7 @@ export function renderGallery(canvas, rooms, onReady, onUnavailable, onPlaques, 
   };
   const courtyard = createCourtyard(scene, texture, nextNotice.title);
   createHall(scene, path, { ...materials, walnut: materials.wood }, courtyard);
-  const { targets, notices, phoneDisplays } = createExhibits(scene, rooms, texture, materials, copy);
+  const { targets, notices, phoneDisplays, spotlights } = createExhibits(scene, rooms, texture, materials, copy);
 
   function fit() {
     const width = canvas.clientWidth;

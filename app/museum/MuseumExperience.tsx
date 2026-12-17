@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Language } from "../site-data";
+import { ExhibitDirectory } from "./ExhibitDirectory";
 import { Entrance } from "./Entrance";
 import { ArtworkDialog } from "./ArtworkDialog";
 import { GuideDialog } from "./GuideDialog";
@@ -97,19 +98,27 @@ export function MuseumExperience({
     const view = viewport.current;
     if (!rail || !view) return;
     let frame = 0;
+    let previousTravel = 0;
+    let progress = 0;
 
     function update() {
       frame = 0;
       if (!rail || !view) return;
       const travel = rail.offsetHeight - view.offsetHeight;
       if (travel <= 0) return;
-      const steps = clamp((-rail.getBoundingClientRect().top / travel) * tourScreens, 0, tourScreens);
+      // Preserve a visitor's position across a change of orientation.
+      const top = rail.getBoundingClientRect().top;
+      if (previousTravel && previousTravel !== travel) {
+        window.scrollBy({ top: top + progress * travel, behavior: "instant" });
+      } else {
+        progress = clamp(-top / travel, 0, 1);
+      }
+      previousTravel = travel;
+      const steps = progress * tourScreens;
       const arrival = clamp(steps / arrivalScreens, 0, 1);
-      const opening = fade(.38, .63, arrival);
-      const shadow = fade(.19, .46, arrival) * (1 - fade(.53, .86, arrival));
+      const opening = fade(.24, .77, arrival);
       view.style.setProperty("--museum-opening", String(opening));
       view.style.setProperty("--museum-approach", String(fade(0, .62, arrival)));
-      view.style.setProperty("--museum-shadow", String(shadow));
       view.style.setProperty("--museum-intro-ui", String(1 - fade(.04, .32, arrival)));
       view.style.setProperty("--museum-gallery-ui", String(fade(.68, .93, arrival)));
       setPhase(arrival < .25 ? "entrance" : arrival < .73 ? "arriving" : "gallery");
@@ -155,8 +164,9 @@ export function MuseumExperience({
           </>
         )}
         <div ref={viewport} className="museum-view">
+          <ExhibitDirectory gallery={gallery} copy={copy} alternateLanguagePath={alternateLanguagePath} />
           <div className="museum-entry-layer" inert={!staticMode && phase !== "entrance"}>
-            <Entrance gallery={gallery} copy={copy} alternateLanguagePath={alternateLanguagePath} />
+            <Entrance gallery={gallery} copy={copy} />
           </div>
           <div className="museum-gallery-layer" inert={!staticMode && phase !== "gallery"}>
             <DepthGallery
