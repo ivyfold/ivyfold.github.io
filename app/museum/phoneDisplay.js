@@ -110,15 +110,15 @@ function paintFallback(context, palette) {
   context.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
-export function createPhoneDisplay(room, iconTexture, wallpaperTexture) {
+export function createPhoneDisplay(room, iconTexture, wallpaperTexture, scale = 1) {
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = Math.round(WIDTH * scale);
+  canvas.height = Math.round(HEIGHT * scale);
   const context = canvas.getContext("2d");
   const texture = new THREE.CanvasTexture(canvas);
   texture.name = `${room.name} exhibit phone display`;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 4;
 
   const palette = palettes[room.id] ?? palettes.studyseed;
   const tagline = String(room.displayTagline || room.summary || "").trim();
@@ -126,6 +126,7 @@ export function createPhoneDisplay(room, iconTexture, wallpaperTexture) {
 
   function update() {
     if (!context) return;
+    context.setTransform(scale,0,0,scale,0,0);
 
     const name = String(room.name);
     let nameSize = 98;

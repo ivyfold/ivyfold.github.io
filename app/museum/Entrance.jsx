@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Footprints, ChevronLeft, ChevronRight } from "lucide-react";
 import { exhibitionAnchor } from "./gallery-path.js";
 import { asset } from "./museum.js";
 import { projectIcon, renderEntrance } from "./renderEntrance.js";
@@ -75,6 +75,11 @@ export function Entrance({ gallery: apps, copy }) {
 
   function keyboard(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowUp" || event.key === "w") {
+      event.preventDefault();
+      window.location.hash = "exhibition";
+      return;
+    }
     const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (!direction) return;
     event.preventDefault();
@@ -133,8 +138,8 @@ export function Entrance({ gallery: apps, copy }) {
           </nav>
           <span hidden id="ivy-swipe-hint">{copy.swipeHint}</span>
           <a className="ivy-scroll-cue" href="#exhibition">
-            <ChevronDown aria-hidden="true" strokeWidth={1.2} />
-            {copy.scrollToGallery}
+            <Footprints aria-hidden="true" strokeWidth={1.4} />
+            {copy.explore}
           </a>
         </div>
       </div>

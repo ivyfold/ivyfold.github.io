@@ -1,11 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Maximize2 } from "lucide-react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, ChevronLeft, Compass, Footprints, House, Images, Maximize2, Move, Trees, X } from "lucide-react";
 import { appOverview, asset, guideLinks } from "./museum.js";
-import { courtyardStart, currentRoom, distanceLabel, exhibitionAnchor, finish } from "./gallery-path.js";
+import { createFloorPlan, exhibitionAnchor, mapCoordinate } from "./gallery-path.js";
 import { renderGallery } from "./renderGallery.js";
-import { courtyardTitleLines } from "./courtyard.js";
-import { HallShowcase } from "./HallShowcase.jsx";
-import { SupportPlaques } from "./SupportPlaques.jsx";
 import "./DepthGallery.css";
 
 function NextNotice({ notice, className }) {
@@ -75,83 +72,102 @@ function GalleryFallback({ rooms, copy, nextNotice, onInspect, onFollow }) {
   );
 }
 
-function frameInView(room, distance) {
-  if (distance < room.phoneAt + .12) return null;
-  return room.frames.find((frame) => frame.at > distance + .70) ?? room.frames.at(-1);
+function FloorPlan({ plan, copy, marker, facing, revisit }) {
+  const coord = value => mapCoordinate(plan, value);
+  const guide = useRef(null);
+  const toggle = useRef(null);
+  function close() {
+    guide.current.open = false;
+    toggle.current.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    const menu = guide.current;
+    function dismiss(event) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+    function escape(event) {
+      if (menu.open && event.key === "Escape") close();
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  return (
+    <details className="walk-plan" ref={guide}>
+      <summary ref={toggle}>
+        <Compass strokeWidth={1.1} size={25} /><X size={20} />{copy.map}
+      </summary>
+      <MapLinks plan={plan} marker={marker} copy={copy} facing={facing} coord={coord}
+        revisit={(event,id) => { close(); revisit(event,id); }} />
+    </details>
+  );
 }
 
-export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, onInspect, onOpenGuide, onUnavailable }) {
-  const canvas = useRef(null);
-  const renderer = useRef(null);
-  const pressed = useRef(null);
-  const anchorsRef = useRef([]);
-  const position = useRef(distance);
-  const [ready, setReady] = useState(false);
-  const [readableGuide, setReadableGuide] = useState(null);
+function MapLinks({ plan, marker, copy, facing, coord, revisit }) {
+  return (
+    <nav className="walk-map" aria-label={copy.map} style={{ "--map-icon": Math.min(19, 354 / plan.radius) + "%" }}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <polygon points={plan.walls.map(w => [50 + w.nx * 44, 50 + w.nz * 44].join(",")).join(" ")} />
+        <path d="M50 17 V86 M13 47 H87" strokeDasharray="1.5 2" opacity=".65" />
+      </svg>
+      <a className="walk-centre" href="#exhibition" title={copy.central} aria-label={copy.central}
+        onClick={event => revisit(event,"exhibition")} />
+      <span ref={marker} className="walk-position" aria-hidden="true" />
+      {plan.bays.map(bay => {
+        const title = bay.room?.name ?? (bay.id === "entrance" ? copy.home : copy.garden);
+        return (
+          <a key={bay.id} href={"#" + bay.id} title={title} aria-label={title}
+            style={{ left: coord(bay.x) + "%", top: coord(bay.z) + "%" }}
+            aria-current={facing === bay ? "location" : undefined}
+            onClick={event => revisit(event, bay.id)}>
+            {bay.room ? <img src={asset(bay.room.entranceIcon)} alt="" draggable="false" /> :
+              bay.id === "entrance" ? <House size={17} /> : <Trees size={17} />}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 
+export function DepthGallery({ rooms, copy, destination, staticMode, nextNotice, onInspect, onOpenGuide, onUnavailable }) {
+  const plan = useMemo(() => createFloorPlan(rooms), [rooms]);
+  const canvas = useRef(null);
+  const stick = useRef(null);
+  const marker = useRef(null);
+  const engine = useRef(null);
+  const handlers = useRef({});
+  const [facing, setFacing] = useState(null);
+  const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
-    position.current = distance;
-    renderer.current?.setDistance(distance);
-  }, [distance]);
+    handlers.current = { onInspect, onUnavailable, destination };
+  });
 
   useEffect(() => {
-    const surface = canvas.current;
-    if (staticMode || !surface) return;
-    setReady(false);
-    setReadableGuide(null);
-
-    function updatePlaques(positions) {
-      let visibleGuide = null;
-      positions.forEach(({ transform, scale, visible }, index) => {
-        const plaque = anchorsRef.current[index];
-        if (!plaque) return;
-        const readable = visible && scale >= .42;
-        plaque.inert = !readable;
-        plaque.style.visibility = readable ? "visible" : "hidden";
-        if (readable) {
-          plaque.style.setProperty("--depth-plaque-scale", scale);
-          plaque.style.transform = transform;
-          visibleGuide = rooms[index].id;
-        }
-      });
-      setReadableGuide(visibleGuide);
-    }
-
-    const gallery = renderer.current = renderGallery(
-      surface, rooms, () => setReady(true), onUnavailable, updatePlaques, copy, nextNotice,
-    );
-    if (!gallery) return;
-    gallery.setDistance(position.current);
+    if (staticMode) return;
+    const renderer = renderGallery({
+      canvas: canvas.current, stick: stick.current, marker: marker.current,
+      plan, copy,
+      events: {
+        inspect: art => handlers.current.onInspect(art),
+        unavailable: () => handlers.current.onUnavailable(),
+        ready: () => setReady(true),
+        facing: setFacing,
+      },
+    });
+    engine.current = renderer;
+    renderer?.visit(handlers.current.destination.id);
     return () => {
-      gallery.dispose();
-      renderer.current = null;
+      renderer?.dispose();
+      engine.current = null;
     };
-  }, [rooms, copy, nextNotice, staticMode, onUnavailable]);
+  }, [plan, copy, staticMode]);
 
-  function onPointerDown(event) {
-    if (!event.isPrimary || event.button !== 0 || !ready) return;
-    pressed.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  }
-
-  function onPointerMove(event) {
-    if (event.pointerType === "mouse" && ready) {
-      renderer.current?.hover(event.clientX, event.clientY);
-    }
-  }
-
-  function onPointerUp(event) {
-    const origin = pressed.current;
-    if (!origin || origin.id !== event.pointerId) return;
-    pressed.current = null;
-    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 6) return;
-    const selected = renderer.current?.pick(event.clientX, event.clientY);
-    if (selected) onInspect(selected);
-  }
-
-  function clearPointer() {
-    pressed.current = null;
-    renderer.current?.clearHover();
-  }
+  useLayoutEffect(() => { engine.current?.visit(destination.id); }, [destination]);
 
   function followGuide(event, appId, kind) {
     if (event.defaultPrevented || event.button !== 0
@@ -159,90 +175,68 @@ export function DepthGallery({ rooms, copy, distance, staticMode, nextNotice, on
     if (onOpenGuide(appId, kind, event.currentTarget)) event.preventDefault();
   }
 
-  const room = currentRoom(rooms, distance);
-  // Start revealing each case just before the room anchor. Using the same
-  // distance for scrolling and deep links keeps the arrival view identical.
-  const showcase = rooms.findLast((candidate) => distance >= candidate.startAt - 1.8) ?? rooms[0];
-  const offset = distance - showcase.startAt;
-  const approach = Math.max(0, offset - .25) / 2.9;
-  const visibility = Math.max(0, Math.min(1, (3.15 - offset) / 1.3,
-    showcase === rooms[0] ? 1 : (offset + 1.8) / 1.6));
-  const inHall = visibility >= .5;
-  const entering = offset < 0;
-  const crossing = entering ? 1 - visibility : visibility;
-  const boundary = (crossing * 1.3 - .15) * 100 + "%";
-  const atExhibit = ready && !staticMode && distance >= room.startAt;
-  useEffect(() => {
-    if (!atExhibit || room.previewStatus) return;
-    for (const name of [room.phone, room.slug + "-exhibit-stage.webp"]) {
-      const image = new Image();
-      image.fetchPriority = "low";
-      image.src = asset(name);
-    }
-  }, [atExhibit, room]);
-
   if (staticMode) {
     return <GalleryFallback rooms={rooms} copy={copy} nextNotice={nextNotice}
       onInspect={onInspect} onFollow={followGuide} />;
   }
-  const atEnd = distance >= finish - .10;
-  const inCourtyard = distance >= courtyardStart;
-  const frame = frameInView(room, distance);
-  const openNearby = () => onInspect(frame ? { ...frame, room } : appOverview(room));
+  const room = facing?.room;
+  const atGarden = facing?.id === "exhibition-courtyard";
+  function revisit(event, id) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (window.location.hash === "#" + id) {
+      event.preventDefault();
+      engine.current?.visit(id);
+    }
+  }
 
   return (
-    <section id="museum-gallery-panel" className="depth-gallery" tabIndex={-1}
-      aria-label={copy.hallLabel}
-      data-distance={distanceLabel(distance)} data-app={room.id} data-ready={ready}
-      data-courtyard={inCourtyard} style={{ "--hall-edge": boundary }}>
-      <canvas ref={canvas} className="depth-canvas" aria-hidden="true"
-        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-        onPointerLeave={clearPointer} onPointerCancel={clearPointer} />
-      <div className="depth-shade" aria-hidden="true" />
-      <div className="depth-plaque-stage" hidden={!ready || inHall}>
-        <SupportPlaques copy={copy} rooms={rooms} anchorsRef={anchorsRef} onFollow={followGuide} />
+    <section id="museum-gallery-panel" className="walk-hall" tabIndex={-1}
+      aria-label={copy.hallLabel} data-app={room?.id} data-ready={ready}>
+      <canvas ref={canvas} className="walk-surface" aria-hidden="true" />
+      <div className="walk-shade" aria-hidden="true" />
+      <a className="walk-brand" href="#entrance" aria-label={copy.entranceLabel}>
+        <ChevronLeft aria-hidden="true" size={22} strokeWidth={1.4} />ivy develop
+      </a>
+      <FloorPlan plan={plan} copy={copy} marker={marker} facing={facing} revisit={revisit} />
+      <div className="walk-stick" ref={stick} aria-hidden="true">
+        <span /><Move strokeWidth={.65} />
       </div>
-      {visibility > 0 && <HallShowcase room={showcase} copy={copy} approach={approach}
-        entering={entering} visibility={visibility} onInspect={onInspect} onFollow={followGuide} />}
-      {visibility > 0 && visibility < 1 && <div className="hall-post" aria-hidden="true" />}
-      <header className="depth-header">
-        <a href="#entrance" aria-label={copy.entranceLabel}>ivy develop</a>
-      </header>
-      {visibility > .16 ? null : !ready ? <p className="depth-loading" role="status">{copy.loading}</p> : (
-        inCourtyard ? (
+      <aside className="walk-caption" aria-label={copy.currentExhibit}>
+        {room ? (
           <>
-            <NextNotice notice={nextNotice} className="depth-end-copy" />
-            {atEnd && (
-              <>
-                <p className="depth-courtyard-mobile-title" aria-hidden="true">
-                  {courtyardTitleLines(nextNotice.title).map((line) => <span key={line}>{line}</span>)}
-                </p>
-                <p className="depth-scroll-note"><ArrowUp className="ui-icon" aria-hidden="true" />{copy.scrollBack}</p>
-              </>
+            <div className="walk-title">
+              <h2>{room.name}</h2>
+              <p>{room.displayTagline}</p>
+            </div>
+            {!room.previewStatus && (
+              <div className="walk-links">
+                <button type="button" aria-haspopup="dialog" onClick={() => onInspect(appOverview(room))}>
+                  {copy.details}<ArrowUpRight size={15} />
+                </button>
+                <button type="button" aria-haspopup="dialog" onClick={() => onInspect({ ...room.frames[0], room })}>
+                  <Images size={16} />{copy.artworks} ({room.frames.length})
+                </button>
+                {guideLinks(room, copy).map(({ kind, href, label }) => (
+                  <a href={href} aria-haspopup="dialog" key={kind}
+                    onClick={event => followGuide(event, room.id, kind)}>{label}</a>
+                ))}
+              </div>
             )}
           </>
+        ) : atGarden ? (
+          <NextNotice className="walk-notice" notice={nextNotice} />
+        ) : facing?.id === "entrance" ? (
+          <a href="#entrance" className="walk-home">{copy.home} ↗</a>
         ) : (
-          <aside className="depth-caption" data-viewing-artwork={Boolean(frame)} aria-label={copy.currentExhibit}>
-            <h2>{room.name}</h2>
-            {room.previewStatus ? <p className="depth-preview-status">{room.previewStatus}</p> : (
-              <>
-                <div className="depth-caption-links"><button type="button" onClick={openNearby} aria-haspopup="dialog"
-                  aria-label={frame ? frame.title + " · " + frame.caption + " · " + copy.artworkDetails : undefined}>
-                  {frame ? frame.title + " · " + copy.artworkDetails : copy.viewScreen} <Maximize2 className="ui-icon" aria-hidden="true" />
-                </button><a href={room.detailsPath}>{copy.details}</a></div>
-                {readableGuide !== room.id && (
-                  <nav className="depth-caption-guide" aria-label={room.name + " " + copy.appGuide}>
-                    {guideLinks(room, copy).map(({ kind, href, label }) => (
-                      <a href={href} key={href} aria-haspopup="dialog"
-                        onClick={(event) => followGuide(event, room.id, kind)}>{label}</a>
-                    ))}
-                  </nav>
-                )}
-              </>
-            )}
-          </aside>
-        )
-      )}
+          <div className="walk-title"><h2>{copy.central}</h2><p>{copy.aisle}</p></div>
+        )}
+      </aside>
+      {!facing && <div className="walk-hints">
+        <span><kbd>{copy.keyboard}</kbd>{copy.walk}</span>
+        <span><Move size={16} />{copy.mouse} · {copy.look}</span>
+        <span><Footprints size={16} />{copy.forward}</span>
+      </div>}
+      {!ready && <div className="walk-loading" role="status"><span>ivy develop</span>{copy.loading}</div>}
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { exhibitionAnchor } from "./gallery-path.js";
 import { asset } from "./museum.js";
 import "./ExhibitDirectory.css";
 
-export function ExhibitDirectory({ gallery, copy, alternateLanguagePath }) {
+export function ExhibitDirectory({ gallery, copy, alternateLanguagePath, onRevisit }) {
   const dialog = useRef(null);
   const titleId = useId();
 
@@ -14,7 +14,7 @@ export function ExhibitDirectory({ gallery, copy, alternateLanguagePath }) {
     const { hash } = event.currentTarget;
     if (hash === window.location.hash) {
       event.preventDefault();
-      document.getElementById(hash.slice(1))?.scrollIntoView();
+      onRevisit(hash.slice(1));
     }
   }
 

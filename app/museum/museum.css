@@ -2,90 +2,11 @@
   --ui-font: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
   font-family: Baskerville, "Hiragino Mincho ProN", YuMincho, "Times New Roman", serif;
   font-synthesis: none;
+  background: #1d140e;
 }
 
-.museum-track {
-  position: relative;
-  background: #211e1b;
-}
-
-.museum-scroll-anchor {
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
-}
-
-.museum-track[data-static="false"] .museum-view {
-  position: sticky;
-  top: 0;
-  --hall-edge: calc(115% - 130% * var(--museum-opening, 0));
-  height: 100dvh;
-  overflow: clip;
-  isolation: isolate;
-}
-
-.museum-track[data-static="false"] :is(.museum-entry-layer, .museum-gallery-layer) {
-  position: absolute;
-  inset: 0;
-}
-
-.museum-track[data-static="false"] :is(.ivy-entrance, .depth-gallery) {
-  height: 100%;
-  min-height: 0;
-}
-
-.museum-track[data-static="false"] .museum-entry-layer {
-  z-index: 1;
-  clip-path: inset(0 calc(100% - var(--hall-edge)) 0 0);
-}
-
-.museum-track[data-static="false"] .ivy-entrance {
-  transform: scale(calc(1 + var(--museum-approach, 0) * .18));
-  transform-origin: center 52%;
-}
-
-.museum-track[data-static="false"] :is(.ivy-intro, .ivy-actions) {
-  opacity: var(--museum-intro-ui, 1);
-}
-
-.museum-track[data-static="false"] :is(.depth-header, .depth-caption, .depth-plaque-stage) {
-  opacity: var(--museum-gallery-ui, 0);
-}
-
-.museum-track[data-static="false"] .museum-view::after {
-  content: "";
-  z-index: 2;
-}
-
-.museum-experience .ui-icon {
-  display: inline-block;
-  flex: none;
-  width: 1.05em;
-  height: 1.05em;
-}
-
-.museum-experience .depth-caption-links,
-.museum-experience .depth-artwork-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1rem;
-}
-
-.museum-experience .depth-caption a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: 500 13px / 1.35 var(--ui-font);
-  pointer-events: auto;
-  text-decoration: underline;
-  text-underline-offset: .34em;
-}
-
-.museum-experience .depth-artwork { margin: auto; }
-
-@media (max-width: 700px) {
-  .museum-track[data-static="true"] .ivy-entrance { min-height: 590px; }
-}
+.museum-view { position: relative; isolation: isolate; }
+.museum-view[data-static="false"] :is(.ivy-entrance, .walk-hall) { height: 100dvh; min-height: 0; }
+.museum-experience .ui-icon { display: inline-block; flex: none; width: 1.05em; height: 1.05em; }
+.museum-view[data-static="true"] .ivy-directory-trigger { position: fixed; }
+.museum-view[data-static="true"] .ivy-entrance { min-height: 590px; }

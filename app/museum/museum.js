@@ -63,6 +63,7 @@ const gallery = [
       { image: "loadnote-ja-02-calendar.webp", title: "カレンダー", caption: "鍛えた日を振り返る", description: "カレンダーで日付を選ぶと、その日の種目やセットを確認できます。" },
       { image: "loadnote-ja-03-progress.webp", title: "種目別の推移", caption: "最大重量の変化を確認", description: "カレンダーの「種目別」で種目と期間を選び、記録の変化をグラフで振り返れます。" },
       { image: "loadnote-ja-04-notes.webp", title: "トレーニングメモ", caption: "その日の気づきを残す", description: "フォームの気づきや次の目標を、その日のトレーニングにメモできます。" },
+      { image: "loadnote-ja-05-picker.webp", title: "種目の選択", caption: "名前や部位から種目を探す", description: "種目名で検索したり、胸や背中など鍛えたい部位で絞り込んだりして、記録する種目を選べます。" },
     ],
   },
   {
@@ -83,8 +84,6 @@ const gallery = [
     frames: yolkabooFrames("ja"),
   },
 ];
-
-export const exhibitCount = gallery.length;
 
 export function galleryFor(language, profiles) {
   return gallery.map((room) => {
