@@ -428,6 +428,13 @@ export function AppPage({ language, app }: { language: Language; app: AppProfile
                 <span>{fact[language]}</span>
               </li>
             ))}
+            {app.slug === "loadnote" && (
+              <li>
+                <a className="button button-secondary" href={`https://loadnote-plugin.ivy-develop.workers.dev/claude#${language}`}>
+                  {language === "ja" ? "Claude連携ガイド" : "Claude connection guide"}
+                </a>
+              </li>
+            )}
           </ul>
         </section>
 

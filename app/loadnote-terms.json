@@ -1,6 +1,6 @@
 {
   "ja": {
-    "introduction": "本規約は、ivy developが提供するiPhoneアプリ「LoadNote」の利用条件を定めます。最終更新日 2026年12月12日。",
+    "introduction": "本規約は、ivy developが提供するiPhoneアプリ「LoadNote」の利用条件を定めます。最終更新日 2026年12月18日。",
     "sections": [
       {
         "title": "アプリの利用許諾",
@@ -11,7 +11,7 @@
       },
       {
         "title": "購入とサブスクリプション",
-        "body": "LoadNote Plusは月額の自動更新サブスクリプションです。広告を非表示にでき、対応するAI連携を利用できます。広告非表示の買い切りにはAI連携が含まれません。価格と請求期間は、購入を確定する前にApp Storeの購入画面で確認できます。決済はAppleが処理し、更新を停止しない限り、Plusは自動で更新されます。"
+        "body": "LoadNote Plusは月額の自動更新サブスクリプションで、広告非表示とClaude連携が含まれます。LoadNote 1.0.0と1.0.1ではPlusの新規登録とAIの新規連携はできません。1.1.0以降の「設定 → プランと購入」で提供状況をご確認ください。広告非表示の買い切りにはAI連携が含まれません。価格と請求期間は、購入を確定する前にApp Storeの購入画面で確認できます。決済はAppleが処理し、更新を停止しない限り、Plusは自動で更新されます。"
       },
       {
         "title": "解約、購入の復元、返金",
@@ -23,7 +23,10 @@
       },
       {
         "title": "任意のAI連携",
-        "body": "対応するAIサービスを選び、LoadNoteで承認すると、連携先が同期済みの記録を読み取れます。利用できる連携先は対応状況やアカウントによって異なり、連携先の利用条件も適用されます。Plusの有効期間が終了すると、AIの履歴取得と連携サーバーへの同期が停止します。端末内の記録は引き続き利用できます。AIによる分析には誤りが含まれる場合があるため、元の記録と照らしてご利用ください。"
+        "body": "新規連携はClaudeのみです。有効なLoadNote Plusと、コネクターを利用できるClaudeアカウントが必要です。LoadNoteで連携を承認した場合に限り、Claudeが同期済みの完了セットや種目を読み取れます。日ごとのメモや未完了セットはClaudeに共有しません。利用できる連携先は対応状況やアカウントによって異なり、連携先の利用条件も適用されます。Plusの有効期間が終了すると、AIの履歴取得と連携サーバーへの同期が停止します。端末内の記録は引き続き利用できます。AIによる分析には誤りが含まれる場合があるため、元の記録と照らしてご利用ください。",
+        "links": [
+          { "label": "Anthropicのプライバシーポリシー", "href": "https://www.anthropic.com/legal/privacy" }
+        ]
       },
       {
         "title": "記録とプライバシー",
@@ -42,7 +45,7 @@
     ]
   },
   "en": {
-    "introduction": "These terms apply to your use of LoadNote, an iPhone app provided by ivy develop. Last updated December 12, 2026.",
+    "introduction": "These terms apply to your use of LoadNote, an iPhone app provided by ivy develop. Last updated December 18, 2026.",
     "sections": [
       {
         "title": "App license",
@@ -53,7 +56,7 @@
       },
       {
         "title": "Purchases and subscriptions",
-        "body": "LoadNote Plus is a monthly auto-renewing subscription that removes ads and enables supported AI connections. The one-time Ad Removal purchase does not include AI connections. The App Store shows the price and billing period before you confirm a purchase. Apple processes payment. Plus renews automatically unless you turn off renewal."
+        "body": "LoadNote Plus is a monthly auto-renewing subscription that removes ads and enables a connection to Claude. Versions 1.0.0 and 1.0.1 do not support new Plus subscriptions or new AI connections. Check availability in Settings → Plans & Purchases in LoadNote 1.1.0 or later. The one-time Ad Removal purchase does not include AI connections. The App Store shows the price and billing period before you confirm a purchase. Apple processes payment. Plus renews automatically unless you turn off renewal."
       },
       {
         "title": "Cancellation, restoration, and refunds",
@@ -65,7 +68,10 @@
       },
       {
         "title": "Optional AI connections",
-        "body": "When you choose a supported AI service and approve it in LoadNote, that service can read your synced records. Availability depends on the service and your account, and the service's own terms also apply. When your Plus subscription expires, the AI service can no longer retrieve history and syncing to the connection server stops. Your records remain available on your device. AI analysis can contain errors, so check it against your original records."
+        "body": "Claude is the only service available for new connections. You need an active LoadNote Plus subscription and a Claude account with connector access. Only after you approve the connection in LoadNote can Claude read synced exercises and completed sets. It cannot read daily notes or unfinished sets. Availability depends on the service and your account, and the service's own terms also apply. When your Plus subscription expires, the AI service can no longer retrieve history and syncing to the connection server stops. Your records remain available on your device. AI analysis can contain errors, so check it against your original records.",
+        "links": [
+          { "label": "Anthropic Privacy Policy", "href": "https://www.anthropic.com/legal/privacy" }
+        ]
       },
       {
         "title": "Your records and privacy",

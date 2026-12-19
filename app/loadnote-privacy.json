@@ -1,6 +1,6 @@
 {
   "ja": {
-    "introduction": "ivy developは、iPhoneアプリ「LoadNote」で次のように情報を取り扱います。最終更新日 2026年12月13日。",
+    "introduction": "ivy developは、iPhoneアプリ「LoadNote」で次のように情報を取り扱います。最終更新日 2026年12月14日。",
     "sections": [
       {
         "title": "端末に保存する情報",
@@ -12,7 +12,7 @@
       },
       {
         "title": "AI連携と共有の許可",
-        "body": "LoadNoteでAIサービスを選んで連携を許可すると、過去と今後の完了セット、種目名、部位などの種目情報をCloudflare上の連携サーバーに同期します。閲覧・分析のために、許可したサービスだけが記録を読み取れます。ChatGPTとの連携には、追加済みのLoadNoteプラグインが必要です。対応環境ではMeta Museも利用できます。Claudeとの連携は現在準備中です。日ごとのメモの共有は初期状態でオフです。ChatGPTの連携設定で「日ごとのメモを共有」をオンにした場合に限り、過去と今後のメモをChatGPTと共有します。長すぎるメモは同期せず、アプリにその旨を表示します。Meta MuseとClaudeにはメモを共有しません。プラグインから直接接続する場合、OpenAIのSitesを経由しません。従来のSites版を使う場合は、ChatGPTアカウントの識別子と暗号化した連携トークンをOpenAIのSites上で保存します。連携サーバーでは、連携の管理と保護に必要な識別子、トークンのハッシュ、通信元IPアドレスなどを処理します。"
+        "body": "LoadNote 1.1.0以降では、有効なLoadNote Plusとコネクターが使えるClaudeアカウントで、Claude（Anthropic）との連携を設定できます。1.0.0では新規連携は利用できません。ChatGPTとMeta Museの新規連携は準備中です。Gemini（Google）との連携は、対応版の連携先にGeminiが表示される場合に、有効なLoadNote Plusと連携に対応したGoogleアカウントで設定できます。Plusの購入だけで記録が共有されることはありません。アプリで連携先と共有内容を確認して許可すると、許可の範囲に応じて、過去と今後の完了セット、種目名、部位などの種目情報をCloudflare上の連携サーバーに同期します。閲覧・分析のために、許可したサービスだけが記録を読み取れます。ChatGPTとの連携には、追加済みのLoadNoteプラグインが必要です。日ごとのメモの共有は初期状態でオフです。ChatGPTの連携設定で「日ごとのメモを共有」をオンにした場合に限り、過去と今後のメモをChatGPTと共有します。長すぎるメモは同期せず、アプリにその旨を表示します。Meta Muse、Claude、Geminiにはメモや未完了セットを共有しません。Geminiに渡した記録はGoogleが処理します。Claudeでのデータの取り扱いにはAnthropicのプライバシーポリシーが適用されます。プラグインから直接接続する場合、OpenAIのSitesを経由しません。従来のSites版を使う場合は、ChatGPTアカウントの識別子と暗号化した連携トークンをOpenAIのSites上で保存します。連携サーバーでは、連携の管理と保護に必要な識別子、トークンのハッシュ、通信元IPアドレスなどを処理します。"
       },
       {
         "title": "連携の解除、保存期間、削除",
@@ -33,7 +33,7 @@
     ]
   },
   "en": {
-    "introduction": "This policy explains how ivy develop handles information in the LoadNote iPhone app. Last updated December 13, 2026.",
+    "introduction": "This policy explains how ivy develop handles information in the LoadNote iPhone app. Last updated December 14, 2026.",
     "sections": [
       {
         "title": "Information stored on your device",
@@ -45,7 +45,7 @@
       },
       {
         "title": "AI connections and sharing permissions",
-        "body": "When you choose an AI service and approve a connection in LoadNote, we sync past and future completed sets and exercise details such as names and muscle groups to a connection server hosted by Cloudflare. Only services you approve can read these records for viewing and analysis. Connecting to ChatGPT requires the LoadNote plugin. Meta Muse is also available where supported. Claude integration is not available yet. Daily note sharing is off by default. Only if you turn on Share Daily Notes in the ChatGPT connection settings will LoadNote share past and future notes with ChatGPT. The app lets you know if any notes are too long to sync. Meta Muse and Claude do not receive notes. Direct plugin connections do not use OpenAI Sites. If you use the earlier Sites version, a ChatGPT account identifier and encrypted connection tokens are stored on OpenAI Sites. The connection server processes identifiers, hashes of connection tokens, and network information such as IP addresses to manage and protect connections."
+        "body": "Starting with LoadNote 1.1.0, you can connect to Claude (Anthropic) with an active LoadNote Plus subscription and a Claude account that can use connectors. Version 1.0.0 does not support new connections. New connections to ChatGPT and Meta Muse are in preparation. When Gemini (Google) appears as an available connection in your version of LoadNote, you can connect with an active LoadNote Plus subscription and an eligible Google account. Buying Plus alone does not share your workouts. Once you review the service and data to share and approve the connection in the app, we sync past and future completed sets and exercise details such as names and muscle groups to a connection server hosted by Cloudflare, within the scope you approved. Only services you approve can read these records for viewing and analysis. Connecting to ChatGPT requires the LoadNote plugin. Daily note sharing is off by default. Only if you turn on Share Daily Notes in the ChatGPT connection settings will LoadNote share past and future notes with ChatGPT. The app lets you know if any notes are too long to sync. Meta Muse, Claude and Gemini do not receive notes or unfinished sets. Google processes the records you share with Gemini. Anthropic’s privacy policy applies to data processed by Claude. Direct plugin connections do not use OpenAI Sites. If you use the earlier Sites version, a ChatGPT account identifier and encrypted connection tokens are stored on OpenAI Sites. The connection server processes identifiers, hashes of connection tokens, and network information such as IP addresses to manage and protect connections."
       },
       {
         "title": "Disconnecting, retention, and deletion",
