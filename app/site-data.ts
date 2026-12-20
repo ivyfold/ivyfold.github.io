@@ -71,12 +71,12 @@ export const siteConfig = {
     ja: {
       title: "iPhoneアプリの作品集",
       description:
-        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ミニゲームやレース、筋トレの記録。作ったアプリを、小さな美術館に並べました。",
+        "日常を少し楽しくする、iPhoneアプリ。観葉植物のお世話、ミニゲームやレース、筋トレの記録。アプリを選ぶと、光の粒子が集まって一枚の絵を描きます。",
     },
     en: {
       title: "A collection of iPhone apps",
       description:
-        "iPhone apps to make everyday life a little more fun. Visit a small museum of apps for plant care, games, and workout logs.",
+        "iPhone apps to make everyday life a little more fun. Choose an app for plant care, games, or workout tracking and watch points of light form a picture inspired by it.",
     },
   },
 };

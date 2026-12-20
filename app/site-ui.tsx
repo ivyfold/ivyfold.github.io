@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { apps, siteConfig, type AppProfile, type Language, type LegalDocument } from "./site-data";
 import { LeafiaScrollMotion } from "./leafia-scroll-motion";
-import { MuseumExperience } from "./museum/MuseumExperience";
+import SignalRoom from "./signal/SignalRoom";
 
 const copy = {
   ja: {
@@ -223,14 +223,12 @@ function museumDocuments(app: AppProfile, language: Language) {
 }
 
 export function HomePage({ language }: { language: Language }) {
-  const t = copy[language];
   return (
     <main>
-      <MuseumExperience
+      <SignalRoom
         key={language}
         language={language}
         alternateLanguagePath={switchLanguagePath(language, [])}
-        nextNotice={{ title: t.nextTitle, body: t.nextBody }}
         profiles={{
           leafia: museumProfile(apps.leafia, language),
           widgetgame: museumProfile(apps.widgetplay, language),

@@ -1,0 +1,42 @@
+.signal-hud {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font: 500 15px/1 -apple-system, "Hiragino Sans", sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal-hud {
+    animation: signal-hud-project .8s ease-out;
+  }
+  .signal-hud-orbit {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: signal-hud-rotate 17s linear infinite;
+  }
+  .signal-hud-trace {
+    stroke-dasharray: 1;
+    animation: signal-hud-draw 1.1s .14s ease-out backwards;
+  }
+  .signal-hud-pulse {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: signal-hud-echo 3.8s ease-out infinite;
+  }
+}
+@keyframes signal-hud-project {
+  from { opacity: 0; clip-path: inset(0 0 100%); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes signal-hud-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes signal-hud-rotate {
+  to { transform: rotate(360deg); }
+}
+@keyframes signal-hud-echo {
+  0% { transform: scale(.4); opacity: 1; }
+  52%, 100% { transform: scale(2.1); opacity: 0; }
+}

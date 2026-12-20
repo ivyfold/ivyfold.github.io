@@ -1,0 +1,180 @@
+.signal-detail,
+.signal-detail-guide .museum-guide-dialog {
+  --sd-accent: var(--signal-accent, #70efff);
+  --sd-rule: color-mix(in srgb, var(--sd-accent) 28%, transparent);
+  --sd-serif: "Iowan Old Style", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  color-scheme: dark;
+  color: #f7fbff;
+  font: 400 16px / 1.72 system-ui, "Hiragino Kaku Gothic ProN", sans-serif;
+  border: 1px solid var(--sd-rule);
+  border-radius: 14px;
+  background: linear-gradient(115deg, #0b2239ed, #031326fa 60%, #05172cf5);
+  box-shadow: inset 0 1px #ffffff1a, 0 28px 100px #000a;
+}
+
+.signal-detail::backdrop,
+.signal-detail-guide .museum-guide-dialog::backdrop {
+  background: #000813a8;
+  backdrop-filter: blur(12px);
+}
+
+.signal-detail {
+  --sd-height: calc(100dvh - 36px);
+  width: min(1020px, 100vw - 32px);
+  max-width: none;
+  max-height: var(--sd-height);
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+}
+
+.signal-detail-content {
+  display: grid;
+  grid-template-columns: 47% minmax(0, 1fr);
+  grid-template-rows: 1fr auto 1fr;
+  gap: clamp(20px, 4dvh, 44px) clamp(26px, 4vw, 56px);
+  max-height: calc(var(--sd-height) - 2px);
+  padding-right: clamp(32px, 4vw, 60px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.signal-detail button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--sd-rule);
+  border-radius: 50%;
+  color: inherit;
+  background: #041528bd;
+  cursor: pointer;
+}
+
+.signal-detail .signal-detail-close { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.signal-detail-content header { grid-column: 2; align-self: end; margin-top: 60px; }
+.signal-detail-content h2 {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  font: 400 clamp(35px, 4.4vw, 66px) / 1.1 var(--sd-serif);
+  overflow-wrap: anywhere;
+}
+.signal-detail-content h2 img { width: 1.07em; height: auto; border-radius: 23%; }
+.signal-detail-content header p { margin-top: .9em; text-wrap: pretty; }
+.signal-detail-content :is(h2, h3, p, figure) { margin: 0; }
+.signal-detail-content :is(p, nav, footer span) { color: #c8d6e5; }
+
+.signal-detail-screen {
+  display: grid;
+  grid-area: 1 / 1 / 4 / 2;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 14px;
+  border-right: 1px solid var(--sd-rule);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  background:
+    radial-gradient(ellipse, var(--sd-rule), transparent 70%),
+    linear-gradient(#9be5ff09 1px, transparent 1px) 50% 50% / 36px 36px,
+    linear-gradient(90deg, #9be5ff09 1px, transparent 1px) 50% 50% / 36px 36px;
+}
+.signal-detail-screen img {
+  justify-self: center;
+  width: min(100%, clamp(144px, (100dvh - 120px) * .46, 345px));
+  height: auto;
+  border-radius: 12% / 5.52%;
+  box-shadow: 0 0 0 4px #000, 0 0 0 6px #a7c4d6a8, 0 18px 54px #0008;
+}
+.signal-detail-caption { min-height: 9.8em; }
+.signal-detail-caption h3 { font-size: clamp(18px, 2vw, 24px); line-height: 1.4; font-weight: 500; }
+.signal-detail-caption p { font-size: 15px; margin-top: 9px; }
+.signal-detail-counter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 15px;
+  color: var(--sd-accent);
+  font: 500 13px / 1.2 ui-monospace, monospace;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.signal-detail-counter span {
+  flex: 1;
+  height: 1px;
+  background: var(--sd-rule);
+}
+.signal-detail-counter i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.signal-detail-content footer { padding-bottom: 32px; }
+.signal-detail-content :is(.signal-detail-actions, nav) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 20px; }
+.signal-detail-content a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.signal-detail-actions { font-size: 15px; }
+.signal-detail-actions a:first-child {
+  color: #051425;
+  background: var(--sd-accent);
+  padding: 10px 16px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+.signal-detail-content nav { margin-top: 19px; border-top: 1px solid var(--sd-rule); padding-top: 8px; font-size: 13px; }
+.signal-detail a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.signal-detail button:hover { color: var(--sd-accent); border-color: currentColor; }
+.signal-detail[data-preview=true] { width: min(530px, 100vw - 32px); }
+.signal-detail[data-preview=true] .signal-detail-content { display: block; text-align: center; padding: 64px 20px; }
+.signal-detail[data-preview=true] header { margin: 0; }
+.signal-detail[data-preview=true] h2 { flex-direction: column; font-size: clamp(28px, 4vw, 44px); }
+.signal-detail[data-preview=true] img { width: 110px; margin-bottom: 8px; }
+
+/* Keep native guide navigation and document typography, with the same palette. */
+.signal-detail-guide .museum-guide-dialog {
+  --guide-ink: #f7fbff;
+  --guide-body: #c8d6e5;
+  --guide-rule: var(--sd-rule);
+}
+.signal-detail-guide .museum-guide-header,
+.signal-detail-guide .museum-guide-dialog .contact-card { background: #c9f6ff08; }
+.signal-detail-guide h2 { font-family: var(--sd-serif); }
+.signal-detail-guide .museum-guide-header button { border-color: var(--sd-rule); background: #061930; cursor: pointer; }
+.signal-detail-guide .museum-guide-dialog :is(.museum-guide-header p, .legal-date, .contact-card a, .faq-list summary > span) {
+  color: var(--sd-accent);
+}
+.signal-detail :is(a, button):focus-visible,
+.signal-detail-guide .museum-guide-dialog :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--sd-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 740px) {
+  .signal-detail { --sd-height: calc(100dvh - 20px); width: calc(100vw - 20px); }
+  .signal-detail-content { display: block; padding: 0; }
+  .signal-detail-content header { margin: 0; padding: 17px 64px 15px 21px; font-size: 14px; }
+  .signal-detail-content h2 { font-size: clamp(28px, 7vw, 38px); }
+  .signal-detail-content header p { margin-top: 6px; }
+  .signal-detail-screen { padding: 18px 10px; border: 0; }
+  .signal-detail-screen img { width: min(100%, clamp(127px, 22dvh, 246px)); }
+  .signal-detail-caption { padding: 14px 20px; min-height: 0; }
+  .signal-detail-content footer { padding: 4px 20px 16px; }
+  .signal-detail-content nav { margin-top: 14px; gap: 0 15px; }
+  .signal-detail .signal-detail-close { top: 8px; right: 8px; }
+  .signal-detail[data-preview=true] header { padding: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signal-detail[open], .signal-detail-guide dialog[open], .signal-detail-screen img {
+    animation: signal-detail-arrive .32s cubic-bezier(.22,.8,.28,1);
+  }
+  .signal-detail-counter i { transition: transform .38s ease; }
+}
+@keyframes signal-detail-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
