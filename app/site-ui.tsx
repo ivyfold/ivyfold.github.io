@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { apps, siteConfig, type AppProfile, type Language, type LegalDocument } from "./site-data";
-import { LeafiaScrollMotion } from "./leafia-scroll-motion";
 import SignalRoom from "./signal/SignalRoom";
 
 const copy = {
@@ -8,16 +7,10 @@ const copy = {
     apps: "アプリ",
     support: "サポート",
     menu: "メニュー",
-    comingSoon: "近日公開",
     nextTitle: "次のアプリも、ここに。",
     nextBody:
       "新しいアイデアを形にするたび、この場所に追加していきます。異なるアプリを、ひとつの丁寧な体験でつなぎます。",
     appOverview: "OVERVIEW",
-    features: "FEATURES",
-    gallery: "IN THE APP",
-    details: "AT A GLANCE",
-    getApp: "App Storeでダウンロード",
-    marketingNotice: "App Storeでの公開準備中です",
     supportLink: "サポートを見る",
     privacy: "プライバシー",
     terms: "利用規約",
@@ -36,16 +29,10 @@ const copy = {
     apps: "Apps",
     support: "Support",
     menu: "Menu",
-    comingSoon: "Coming soon",
     nextTitle: "The next app will live here, too.",
     nextBody:
       "As new ideas become real, they will join this collection—different products connected by one thoughtful experience.",
     appOverview: "OVERVIEW",
-    features: "FEATURES",
-    gallery: "IN THE APP",
-    details: "AT A GLANCE",
-    getApp: "Download on the App Store",
-    marketingNotice: "Preparing for App Store release",
     supportLink: "View support",
     privacy: "Privacy",
     terms: "Terms",
@@ -185,6 +172,25 @@ function museumProfile(app: AppProfile, language: Language) {
     name: app.name,
     slug: app.slug,
     store: app.appStoreUrl,
+    product: app.hideDetails ? null : {
+      tagline: app.tagline[language],
+      summary: app.summary[language],
+      features: app.features.map(({ title, body }) => ({
+        title: title[language],
+        body: body[language],
+      })),
+      facts: app.facts.map((fact) => fact[language]),
+      screenshots: app.screenshots.map((shot) => ({
+        src: screenshotSrc(shot, language),
+        alt: shot.alt[language],
+      })),
+      notice: app.screenshotNotice?.[language] ?? null,
+      guide: app.slug === "loadnote" ? {
+        href: `https://loadnote-plugin.ivy-develop.workers.dev/claude#${language}`,
+        label: language === "ja" ? "Claude連携ガイド" : "Claude connection guide",
+      } : null,
+    },
+    pendingSummary: app.hideDetails ? app.summary[language] : null,
     previewStatus: app.hideDetails ? app.tagline[language] : null,
     status: app.status?.[language] ?? null,
     supportPath: documentHref(app, language, "support"),
@@ -213,7 +219,11 @@ function museumDocuments(app: AppProfile, language: Language) {
         <SupportIntro language={language} />
         <SupportContent language={language} app={app} inDialog />
         {app.documentLinks?.support && (
-          <p><Link href={documentHref(app, language, "support")}>{copy[language].supportLink}</Link></p>
+          <details>
+            <summary>{copy[language].supportLink}</summary>
+            <iframe className="museum-guide-document" src={documentHref(app, language, "support")}
+              loading="lazy" title={`${app.name} ${copy[language].support}`} />
+          </details>
         )}
       </>
     ),
@@ -222,13 +232,16 @@ function museumDocuments(app: AppProfile, language: Language) {
   };
 }
 
-export function HomePage({ language }: { language: Language }) {
+export function HomePage({ language, detailSlug = "" }: {
+  language: Language;
+  detailSlug?: AppProfile["slug"] | "";
+}) {
   return (
     <main>
       <SignalRoom
-        key={language}
+        key={`${language}:${detailSlug}`}
         language={language}
-        alternateLanguagePath={switchLanguagePath(language, [])}
+        initialDetail={detailSlug}
         profiles={{
           leafia: museumProfile(apps.leafia, language),
           widgetgame: museumProfile(apps.widgetplay, language),
@@ -248,14 +261,10 @@ export function HomePage({ language }: { language: Language }) {
   );
 }
 
-function AppStatusPage({ language, app, section }: {
-  language: Language;
-  app: AppProfile;
-  section: "apps" | "support";
-}) {
+function AppStatusPage({ language, app }: { language: Language; app: AppProfile }) {
   return (
     <>
-      <SiteHeader language={language} segments={[section, app.slug]} />
+      <SiteHeader language={language} segments={["support", app.slug]} />
       <main className={`support-page support-page-${app.accent} section-shell`}>
         <DecorativeBackdrop variant="quiet" />
         <header className="page-intro">
@@ -276,187 +285,7 @@ function AppStatusPage({ language, app, section }: {
 }
 
 export function AppPage({ language, app }: { language: Language; app: AppProfile }) {
-  if (app.hideDetails) return <AppStatusPage language={language} app={app} section="apps" />;
-  const t = copy[language];
-  const segments = ["apps", app.slug];
-  return (
-    <>
-      <SiteHeader language={language} segments={segments} />
-      <main className={`app-page app-page-${app.accent}`}>
-        {app.slug === "leafia" && <LeafiaScrollMotion />}
-        <section className="product-hero section-shell">
-          <div className="product-copy reveal">
-            <span className="eyebrow">{app.eyebrow[language]}</span>
-            <div className="product-name">
-              <img className="app-icon app-icon-large" src={app.icon} alt="" width="120" height="120" />
-              <h1>{app.name}</h1>
-            </div>
-            <h2>{app.slug === "leafia" && language === "ja" ? <>植物の毎日を、<br />もっと心地よく。</> : app.tagline[language]}</h2>
-            <p>{app.summary[language]}</p>
-            <div className="product-actions">
-              {app.appStoreUrl ? (
-                <a className="button button-primary" href={app.appStoreUrl}>
-                  {t.getApp}
-                </a>
-              ) : app.status ? (
-                <span className="app-status">{app.status[language]}</span>
-              ) : (
-                <span className="button button-disabled" aria-label={t.marketingNotice}>
-                  {t.comingSoon}
-                </span>
-              )}
-              <Link className="button button-secondary" href={documentHref(app, language, "support")}>
-                {t.supportLink}
-              </Link>
-            </div>
-          </div>
-          <div className="product-visual" aria-label={`${app.name} screenshots`}>
-            {app.slug === "leafia" && (
-              <div className="leafia-room" aria-hidden="true">
-                <img src="/assets/leafia/interior/room-day.png" alt="" />
-              </div>
-            )}
-            <div className="product-halo" />
-            <div className="phone product-phone product-phone-main">
-              <img src={screenshotSrc(app.screenshots[0], language)} alt={app.screenshots[0].alt[language]} />
-            </div>
-            <div className="phone product-phone product-phone-side">
-              <img src={screenshotSrc(app.screenshots[1], language)} alt={app.screenshots[1].alt[language]} />
-            </div>
-            {app.slug === "leafia" && (
-              <span className="leafia-room-caption" aria-hidden="true">A QUIET PLACE TO GROW</span>
-            )}
-          </div>
-        </section>
-
-        <section className="feature-section section-shell">
-          <div className="section-heading compact" data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-            <span className="section-index">01</span>
-            <p>{t.features}</p>
-            <h2>
-              {app.featureHeading?.[language] ?? (language === "ja" ? "毎日の中で、\nちゃんと役立つ。" : "Designed to feel useful,\nevery single day.")}
-            </h2>
-          </div>
-          <div className="feature-grid">
-            {app.features.map((feature) => (
-              <article key={feature.title.en} data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-                <span className="feature-mark">{feature.mark}</span>
-                <h3>{feature.title[language]}</h3>
-                <p>{feature.body[language]}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {app.slug === "leafia" && (
-          <section className="leafia-story section-shell" aria-label={language === "ja" ? "植物と暮らす時間" : "Life with plants"}>
-            <div className="leafia-story-stage" aria-hidden="true">
-              <img className="leafia-story-stage-image leafia-story-stage-image-first" src="/assets/leafia/interior/room-editorial-morning.jpg" alt="" loading="lazy" />
-              <img className="leafia-story-stage-image leafia-story-stage-image-second" src="/assets/leafia/interior/room-editorial-care.jpg" alt="" loading="lazy" />
-              <span className="leafia-story-stage-label">{language === "ja" ? "イメージビジュアル" : "Illustrative imagery"}</span>
-              <span className="leafia-story-stage-count">
-                <span className="leafia-story-count-first">01</span>
-                <span className="leafia-story-count-second">02</span>
-                <span> / 02</span>
-              </span>
-            </div>
-            <div className="leafia-story-steps">
-              <article className="leafia-story-step" data-leafia-reveal>
-                <img className="leafia-story-mobile-image" src="/assets/leafia/interior/room-editorial-morning.jpg" alt="" loading="lazy" />
-                <span className="leafia-story-step-index">01 / A PLACE TO GROW</span>
-                <h2>{language === "ja" ? <>植物を飾るように、<br />毎日を見つめる。</> : "Keep your plants close to everyday life."}</h2>
-                <p>{language === "ja" ? "部屋に馴染むような穏やかな画面で、一鉢ずつの様子を見渡せます。お気に入りの植物と過ごす時間が、もっと自然に。" : "A calm view of every plant brings their small changes into focus and makes caring for them feel at home."}</p>
-              </article>
-              <article className="leafia-story-step leafia-story-step-second" data-leafia-reveal>
-                <img className="leafia-story-mobile-image" src="/assets/leafia/interior/room-editorial-care.jpg" alt="" loading="lazy" />
-                <span className="leafia-story-step-index">02 / A GENTLER ROUTINE</span>
-                <h2>{language === "ja" ? <>小さなお世話が、<br />心地よい習慣に。</> : "Make small acts of care feel natural."}</h2>
-                <p>{language === "ja" ? "次の水やりやこれまでの記録を、必要なときにすぐ確認。変化に気づく余白を、毎日の中に。" : "See upcoming watering and past care when you need them, with more room to notice how your plants grow."}</p>
-              </article>
-            </div>
-          </section>
-        )}
-
-        {app.slug === "widgetplay" && (
-          <section className="theme-ribbon section-shell" aria-label={language === "ja" ? "テーマ見本" : "Theme samples"}>
-            <div className="theme-copy">
-              <span className="eyebrow">THEMES</span>
-              <h2>{language === "ja" ? "ゲームの空気まで、着せ替える。" : "Change the entire atmosphere."}</h2>
-            </div>
-            <div className="theme-samples" aria-hidden="true">
-              <i className="theme-cosmos" />
-              <i className="theme-minimal" />
-              <i className="theme-pastel" />
-              <i className="theme-wood" />
-              <i className="theme-drawn" />
-            </div>
-          </section>
-        )}
-
-        <section className="gallery-section section-shell">
-          <div className="gallery-heading" data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-            <span className="section-index">02</span>
-            <p>{t.gallery}</p>
-          </div>
-          {app.screenshotNotice && <p className="screenshot-notice">{app.screenshotNotice[language]}</p>}
-          <div className={`screenshot-gallery gallery-${app.slug}`}>
-            {app.screenshots.map((shot, index) => (
-              <figure key={shot.src} className={`gallery-shot gallery-shot-${(index % 3) + 1}`} data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-                <div className="phone">
-                  <img src={screenshotSrc(shot, language)} alt={shot.alt[language]} loading="lazy" />
-                </div>
-                <figcaption>
-                  <span>{String(index + 1).padStart(2, "0")} / {String(app.screenshots.length).padStart(2, "0")}</span>
-                  {app.slug === "leafia" && <strong>{shot.alt[language]}</strong>}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-
-        <section className="facts-section section-shell">
-          <div className="facts-intro" data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-            <span className="section-index">03</span>
-            <p>{t.details}</p>
-            <h2>{app.name}</h2>
-          </div>
-          <ul>
-            {app.facts.map((fact) => (
-              <li key={fact.en} data-leafia-reveal={app.slug === "leafia" ? "" : undefined}>
-                <span>{fact[language]}</span>
-              </li>
-            ))}
-            {app.slug === "loadnote" && (
-              <li>
-                <a className="button button-secondary" href={`https://loadnote-plugin.ivy-develop.workers.dev/claude#${language}`}>
-                  {language === "ja" ? "Claude連携ガイド" : "Claude connection guide"}
-                </a>
-              </li>
-            )}
-          </ul>
-        </section>
-
-        <section className="product-closing section-shell">
-          <img className="app-icon" src={app.icon} alt="" width="96" height="96" />
-          <h2>{app.slug === "leafia" && language === "ja" ? <>植物の毎日を、<br />もっと心地よく。</> : app.tagline[language]}</h2>
-          <p>{app.summary[language]}</p>
-          <div className="product-actions">
-            {app.appStoreUrl ? (
-              <a className="button button-primary" href={app.appStoreUrl}>{t.getApp}</a>
-            ) : (
-              <Link className="button button-primary" href={documentHref(app, language, "support")}>
-                {t.supportLink}
-              </Link>
-            )}
-            <Link className="button button-secondary" href={`/${language}`}>
-              {t.allApps}
-            </Link>
-          </div>
-        </section>
-      </main>
-      <SiteFooter language={language} />
-    </>
-  );
+  return <HomePage language={language} detailSlug={app.slug} />;
 }
 
 function SupportIntro({ language }: { language: Language }) {
@@ -514,7 +343,7 @@ export function SupportPage({
   app: AppProfile;
 }) {
   const t = copy[language];
-  if (app.hideDetails) return <AppStatusPage language={language} app={app} section="support" />;
+  if (app.hideDetails) return <AppStatusPage language={language} app={app} />;
   const segments = ["support", app.slug];
   return (
     <>

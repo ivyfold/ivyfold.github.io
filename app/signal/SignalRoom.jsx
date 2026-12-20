@@ -7,7 +7,9 @@ import { asset, galleryFor } from "../museum/museum";
 import { museumCopy } from "../museum/copy";
 import Particles from "./Particles";
 import SignalHud from "./SignalHud";
-import SignalDetails from "./SignalDetails";
+import { GuideDialog } from "../museum/GuideDialog";
+import { detailScreens, readRoomLocation, roomPath } from "./detail-model";
+import SignalDetails, { Magnifier } from "./SignalDetails";
 import "./SignalRoom.css";
 
 const themes = {
@@ -17,14 +19,13 @@ const themes = {
   studyseed:  { accent:"#ffda95", light:"#ffbd51", hue:187 },
   yolkaboo:   { accent:"#ffab83", light:"#ff8154", hue:143, ja:["たまごを運ぶ、","横スクロールレース。"] },
 };
-const anchor = room => "#exhibition-" + room.slug;
 
 function AppMenu({rooms, current, lang, copy, languagePath, choose, close}) {
   const ref = useRef(null);
   useEffect(()=>{
     const dialog=ref.current;
     const previous=document.activeElement;
-    dialog.showModal();
+    if(!dialog.open) dialog.showModal();
     return ()=>previous?.focus({preventScroll:true});
   },[]);
   return (
@@ -43,7 +44,7 @@ function AppMenu({rooms, current, lang, copy, languagePath, choose, close}) {
             {room===current ? <Check aria-hidden="true"/> : <ArrowRight aria-hidden="true"/>}
           </button>
         )}
-        <a className="signal-language" href={languagePath+anchor(current)} hrefLang={copy.alternateLanguage}>
+        <a className="signal-language" href={languagePath} hrefLang={copy.alternateLanguage}>
           {copy.switchLanguage} <ArrowUpRight aria-hidden="true" size={16} />
         </a>
       </section>
@@ -51,16 +52,16 @@ function AppMenu({rooms, current, lang, copy, languagePath, choose, close}) {
   );
 }
 
-function Phone({room, inspect, label}) {
+function Phone({room, inspect, label, shot, magnify}) {
   return (
     <div className="signal-device">
       <div className="signal-emitter" aria-hidden="true"><i/><i/><i/><i/></div>
       <button type="button" className="signal-phone" onClick={inspect} aria-label={room.name+" · "+label}
-        aria-haspopup="dialog">
+        aria-haspopup={magnify?"dialog":undefined}>
         <span className="signal-glass">
           {room.phone ? (
-            <img className="signal-screen" draggable="false" src={asset(room.phone)} width="736" height="1600"
-              fetchPriority="high" alt="" />
+            <img className="signal-screen" key={shot?.src ?? room.phone} draggable="false" src={shot?.src ?? asset(room.phone)} width="736" height="1600"
+              fetchPriority="high" alt={shot?.alt ?? ""} />
           ) : (
             <span className="signal-preview">
               <img draggable="false" src={asset(room.entranceIcon)} alt="" width="180" height="180"/>
@@ -68,53 +69,129 @@ function Phone({room, inspect, label}) {
               <small>{room.previewStatus}</small>
             </span>
           )}
-          {room.slug!=="widgetplay" && <i className="signal-lens" />}
+          {!shot && room.slug!=="widgetplay" && <i className="signal-lens" />}
         </span>
       </button>
     </div>
   );
 }
 
-export default function SignalRoom({language, alternateLanguagePath, profiles, documents}) {
-  const rooms = useMemo(()=>galleryFor(language,profiles),[language,profiles]);
-  const [selected, setSelected] = useState(0);
-  const [sequence, setSequence] = useState(0);
-  const [overlay, setOverlay] = useState(null);
+// Map each feature to its closest screen in the existing localized gallery.
+const featureImages = {
+  leafia: [0,2,3,1],
+  widgetplay: [0,2,1,3],
+  loadnote: [0,1,0],
+  yolkaboo: [0,1,4],
+};
+
+export default function SignalRoom({language, initialDetail="", profiles, documents}) {
+  const rooms=useMemo(()=>galleryFor(language,profiles),[language,profiles]);
+  const [{selected,view}, setLocation]=useState(()=>({
+    selected:Math.max(0,rooms.findIndex(r=>r.slug===initialDetail)),
+    view:initialDetail ? "overview" : null,
+  }));
+  const [frame,setFrame]=useState(0);
+  const [feature,setFeature]=useState(0);
+  const [sequence,setSequence]=useState(0);
+  const [overlay,setOverlay]=useState(null);
   const tabs=useRef([]);
   const touch=useRef(null);
   const ignoreClick=useRef(false);
+  const headingRef=useRef(null);
+  const readRef=useRef(null);
+  const lastView=useRef(view);
   const room=rooms[selected];
+  const { product, pendingSummary }=profiles[room.id];
+  const screens=useMemo(()=>detailScreens(room,product,language),[room,product,language]);
+  const cover=room.slug==="leafia" && language==="en" ? product.screenshots[0] : null;
+  const featureFrame=featureImages[room.slug]?.[feature];
+  const shot=view==="screens" ? screens[frame] : view==="features" ? screens[featureFrame] : null;
   const copy=museumCopy[language];
   const theme=themes[room.slug];
   const ja=language==="ja";
   const label=ja ? "アプリ一覧" : "All apps";
-  const inspect=()=>setOverlay("details");
+  const zoom=()=>setOverlay("zoom");
+  const advance=step=>setFrame(i=>(i+step+screens.length)%screens.length);
 
+  // Enter the detail once. Switching sections updates that history entry so
+  // Back always leaves the detail, irrespective of how many screens were seen.
+  function show(section) {
+    const next=product ? section : "overview";
+    const path=roomPath(language,room.slug,next);
+    if(!view) history.pushState({fromSignal:room.slug},"",path);
+    else history.replaceState({fromSignal:history.state?.fromSignal},"",path);
+    setLocation({selected,view:next});
+  }
+  function closeDetails() {
+    if(history.state?.fromSignal===room.slug) {
+      history.back();
+      return;
+    }
+    history.replaceState(null,"",roomPath(language,room.slug,null));
+    setLocation({selected,view:null});
+  }
+  function inspectPhone() {
+    if(view==="screens") return zoom();
+    if(view && !product) return closeDetails();
+    if(view==="features" && shot) setFrame(featureFrame);
+    show("screens");
+  }
+  function openGuide(event,link) {
+    if(!documents[room.id]?.[link.kind] || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setOverlay({ ...link,trigger:event.currentTarget });
+  }
   function choose(index) {
     const i=(index+rooms.length)%rooms.length;
-    setSelected(i);
+    const next=view ? "overview" : null;
+    if(i!==selected) {
+      setFrame(0);
+      setFeature(0);
+    }
+    setLocation({selected:i,view:next});
     setSequence(v=>v+1);
     setOverlay(null);
-    if(location.hash!==anchor(rooms[i])) history.replaceState(history.state,"",anchor(rooms[i]));
+    const fromSignal=history.state?.fromSignal;
+    history.replaceState(fromSignal && fromSignal===rooms[i].slug ? {fromSignal} : null,"",roomPath(language,rooms[i].slug,next));
   }
   useEffect(()=>{
     const follow=()=>{
-      const index=rooms.findIndex(item=>anchor(item)===location.hash);
-      setSelected(Math.max(0,index));
+      const next=readRoomLocation(rooms,location);
+      setLocation(next);
+      setFrame(0);
+      setFeature(0);
       setOverlay(null);
     };
     follow();
+    window.addEventListener("popstate",follow);
     window.addEventListener("hashchange",follow);
-    return ()=>window.removeEventListener("hashchange",follow);
+    return ()=>{
+      window.removeEventListener("popstate",follow);
+      window.removeEventListener("hashchange",follow);
+    };
   },[rooms]);
+  useEffect(()=>{
+    if(!lastView.current && view) headingRef.current?.focus({preventScroll:true});
+    if(lastView.current && !view) readRef.current?.focus({preventScroll:true});
+    lastView.current=view;
+    document.title=view ? room.name+" — "+(product?.tagline ?? room.previewStatus)
+      : "ivy develop | "+(ja?"iPhoneアプリの作品集":"A collection of iPhone apps");
+  },[view,room,product,ja]);
   useEffect(()=>{
     if(overlay) return;
     const keys=e=>{
       if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented) return;
+      if(e.key==="Escape" && view) {
+        e.preventDefault();
+        closeDetails();
+      }
       if(e.key==="ArrowLeft"||e.key==="ArrowRight") {
         e.preventDefault();
-        const next=(selected+(e.key==="ArrowLeft"?-1:1)+rooms.length)%rooms.length;
-        if(tabs.current.includes(e.target)) tabs.current[next].focus({preventScroll:true});
+        const step=e.key==="ArrowLeft"?-1:1;
+        const onTabs=tabs.current.includes(e.target);
+        if(view==="screens" && !onTabs) return advance(step);
+        const next=(selected+step+rooms.length)%rooms.length;
+        if(onTabs) tabs.current[next].focus({preventScroll:true});
         choose(next);
       }
     };
@@ -133,11 +210,13 @@ export default function SignalRoom({language, alternateLanguagePath, profiles, d
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
     if(Math.abs(dx)>Math.max(40,1.4*Math.abs(dy))) {
       ignoreClick.current=true;
-      choose(selected+(dx<0?1:-1));
+      const step=dx<0?1:-1;
+      if(view==="screens") advance(step);
+      else choose(selected+step);
     }
   }
   return (
-    <div className="signal-root" lang={language} data-room={room.slug}
+    <div className="signal-root" lang={language} data-room={room.slug} data-view={view ?? "home"}
       style={{"--signal-accent":theme.accent,"--room-hue":theme.hue+"deg"}}>
       <section className="signal-stage" aria-label={copy.title} onPointerDown={down} onPointerUp={up}
         onPointerCancel={()=>{touch.current=null;}}
@@ -149,20 +228,25 @@ export default function SignalRoom({language, alternateLanguagePath, profiles, d
         <Particles slug={room.slug} tint={theme.light} sequence={sequence} paused={!!overlay}/>
         <div className="signal-pass" key={room.slug+sequence} aria-hidden="true"/>
         <header className="signal-header">
-          <button type="button" className="signal-brand" onClick={()=>choose(0)} aria-label={"ivy develop · "+copy.title}>ivy develop</button>
+          <button type="button" className="signal-brand" onClick={()=>view ? closeDetails() : choose(0)} aria-label={"ivy develop · "+copy.title}>ivy develop</button>
+          {view && <button type="button" className="signal-back" onClick={closeDetails}>
+            <ArrowLeft aria-hidden="true" size={19}/>{ja?"戻る":"Back"}
+          </button>}
           <button type="button" className="signal-list" aria-haspopup="dialog" aria-expanded={overlay==="list"}
             onClick={()=>setOverlay("list")}>{label}<span aria-hidden="true"/></button>
         </header>
-        <div className="signal-story">
+        {view ? <SignalDetails key={"detail-"+room.id} {...{room,product,pendingSummary,copy,view,show,screens,frame,setFrame,feature,
+          setFeature,openGuide,zoom,headingRef}} lang={language}/> : <div className="signal-story">
           <div key={room.slug} aria-live="polite" aria-atomic="true">
             <h1>{room.name}</h1>
             <p>{ja && theme.ja ? theme.ja.map(line=><span key={line}>{line}</span>) : room.summary}</p>
           </div>
-          <button type="button" className="signal-read" onClick={inspect} aria-haspopup="dialog">
+          <button type="button" className="signal-read" ref={readRef} onClick={()=>show("overview")}>
             {ja?"詳しく見る":"View details"}<ArrowUpRight size={22} strokeWidth={1.35} aria-hidden="true"/>
           </button>
-        </div>
-        <Phone key={room.slug} room={room} inspect={inspect} label={copy.viewScreen}/>
+        </div>}
+        <Phone key={room.slug} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
+          label={view==="screens" ? (ja?"拡大する":"Enlarge") : room.previewStatus ? (view ? (ja?"戻る":"Back") : copy.details) : copy.viewScreen}/>
         <nav className="signal-nav" aria-label={label}>
           <button type="button" className="signal-arrow" aria-label={copy.previous} onClick={()=>choose(selected-1)}>
             <ArrowLeft aria-hidden="true" strokeWidth={1.15}/></button>
@@ -178,9 +262,16 @@ export default function SignalRoom({language, alternateLanguagePath, profiles, d
         </nav>
       </section>
       {overlay==="list" && <AppMenu rooms={rooms} current={room} lang={language}
-        copy={copy} languagePath={alternateLanguagePath} choose={choose} close={()=>setOverlay(null)}/>}
-      {overlay==="details" && <SignalDetails room={room} copy={copy} lang={language}
-        documents={documents[room.id]} onClose={()=>setOverlay(null)}/>}
+        copy={copy} languagePath={roomPath(copy.alternateLanguage,room.slug,view)} choose={choose}
+        close={()=>setOverlay(null)}/>}
+      {overlay==="zoom" && <Magnifier screen={shot} lang={language} {...{screens,frame,setFrame}}
+        onClose={()=>setOverlay(null)}/>}
+      {overlay?.kind && <div className="signal-detail-guide">
+        <GuideDialog appName={room.name} title={overlay.label} closeLabel={copy.closeGuide}
+          returnFocus={overlay.trigger} onClose={()=>setOverlay(null)}>
+          {documents[room.id][overlay.kind]}
+        </GuideDialog>
+      </div>}
     </div>
   );
 }
