@@ -1,0 +1,122 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- Local screenshots in the static export. */
+import { useEffect, useEffectEvent, useRef } from "react";
+import { ArrowUpRight, Columns4, Pause, Play, RotateCcw } from "lucide-react";
+import { asset } from "../museum/museum";
+import { createProjector } from "./projector";
+import { playback, timeLabel } from "./playback";
+import "./Showcase.css";
+
+function ScreenGrid({chapters, screens, open, ja}) {
+  return <div id="gallery" role="group" aria-label={ja?"主な4画面":"Four key screens"}>
+    {chapters.map(({screen,title,gridTitle,action,gridAction})=>
+      <button type="button" className="entry" key={screen} onClick={()=>open({screen})} aria-haspopup="dialog">
+        <span className="pod">
+          <span className="signal-emitter" aria-hidden="true"><i/><i/><i/><i/></span>
+          <span className="signal-phone"><span className="signal-glass">
+            <img className="signal-screen" alt="" draggable="false" src={screens[screen].src}/>
+          </span></span>
+        </span>
+        <span className="caption"><b>{gridTitle ?? title}</b><span>{gridAction ?? action}</span></span>
+      </button>
+    )}
+  </div>;
+}
+
+export default function Showcase({room, theme, screens, tour, lang, grid, toggleGrid, paused, setPaused, open, details, suspended}) {
+  const host=useRef(null);
+  const projector=useRef(null);
+  const clock=useRef(null);
+  const ja=lang==="ja";
+  const preview=room.previewStatus;
+  const playLabel=paused ? (ja?"紹介を再生":"Play tour") : (ja?"紹介を一時停止":"Pause tour");
+  const toggle=<button type="button" id="playStory" aria-label={playLabel} title={playLabel}
+    onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>;
+
+  useEffect(()=>{
+    const root=host.current;
+    projector.current=createProjector(root.querySelector("#dust"),root.querySelector("#theatre"),root.querySelector("#hero"));
+    return ()=>projector.current.dispose();
+  },[]);
+  // App switches start a new tour but retain the user's playback preference.
+  const startPaused=useEffectEvent(()=>paused);
+  useEffect(()=>{
+    clock.current=playback(host.current,projector.current,tour,theme.light,ja,startPaused());
+    return ()=>clock.current.dispose();
+  },[tour,theme,ja]);
+  useEffect(()=>clock.current.pause(paused),[paused,tour]);
+  useEffect(()=>clock.current.suspend(suspended || grid),[suspended,grid,tour]);
+
+  return <>
+    <section className="projection-product" aria-labelledby="appName">
+      <div id="copy" key={room.slug}>
+        <h1 id="appName" aria-live="polite">{room.name}</h1>
+        <p id="tagline">{preview || theme[lang].map(line=><span key={line}>{line}</span>)}</p>
+        <div className="projection-actions">
+          {preview ? toggle :
+            <button type="button" id="film" onClick={toggleGrid}>
+              {grid?<Play/>:<Columns4/>}
+              {grid ? (ja?"紹介を再生":"Play tour") : (ja?"4画面を並べる":"View 4 screens")}
+            </button>}
+          {room.store ? <a id="store" href={room.store} target="_blank" rel="noopener noreferrer">
+            App Store<ArrowUpRight/></a> : !preview && <span className="projection-status">{room.status}</span>}
+        </div>
+      </div>
+    </section>
+    <section id="story" ref={host} hidden={grid} aria-label={ja?"アプリ紹介":"App tour"}>
+      <div id="theatre">
+        <div className="lightshaft" aria-hidden="true"/>
+        <div id="well" aria-hidden="true"><div className="disc"><i/><i/><i/></div></div>
+        <button type="button" id="hero" aria-label={preview?room.name:tour.chapters[0].title}
+          aria-haspopup={preview?undefined:"dialog"} onClick={()=>preview?details():open(clock.current.current())}>
+          <span id="chassis">
+            <span className="wire"/>
+            <span className="panel">
+              <span id="frames" key={room.slug}>
+                {preview ? <span className="signal-preview">
+                  <img draggable="false" src={asset(room.entranceIcon)} alt="" width="180" height="180"/>
+                  {room.name}<small>{preview}</small>
+                </span> : tour.chapters.map(({screen,film,poster},i)=>
+                  <span key={screen} hidden={i!==0} className="projection-page">
+                    <img draggable="false" alt="" src={poster ?? screens[screen].src}/>
+                    {film && <video preload="none" playsInline muted aria-hidden="true" onError={e=>{e.currentTarget.hidden=true;}}/>}
+                  </span>
+                )}
+              </span>
+              <i id="touch" hidden/>
+            </span>
+            <span id="scan"/>
+          </span>
+        </button>
+        <div id="dust" aria-hidden="true"/>
+      </div>
+      <p id="subtitle">{tour.chapters[0].cues[0][1]}</p>
+      {!preview && <>
+        <div id="scenes" role="group" aria-label={ja?"場面を選ぶ":"Choose a scene"}>
+          {tour.chapters.map(({screen,title,action,poster},i)=>
+            <button type="button" key={screen} aria-pressed={i===0} onClick={()=>clock.current.jump(i)}>
+              <span className="mark"/><img alt="" draggable="false" src={poster ?? screens[screen].src}/>
+              <span className="label"><b>{title}</b><span>{action}</span></span>
+            </button>
+          )}
+        </div>
+        <div id="controls">
+          {toggle}
+          <span id="stamp">0:00</span>
+          <div className="track"><input id="playhead" type="range" min="0" max={tour.total} step=".01" defaultValue="0"
+            aria-label={ja?"紹介の再生位置":"Playback position"} onInput={e=>{
+              clock.current.seek(e.currentTarget.valueAsNumber);
+              setPaused(true);
+            }}/></div>
+          <span>{timeLabel(Math.round(tour.total))}</span>
+          <button type="button" aria-label={ja?"最初から投影":"Restart tour"} onClick={()=>{
+            clock.current.replay();
+            setPaused(false);
+          }}><RotateCcw/></button>
+        </div>
+      </>}
+    </section>
+    {grid && <ScreenGrid {...{screens,open,ja}} chapters={tour.chapters}/>}
+  </>;
+}

@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- pre-sized, locally exported app screenshots */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, LayoutGrid, X } from "lucide-react";
 import { asset, galleryFor } from "../museum/museum";
 import { museumCopy } from "../museum/copy";
 import Particles from "./Particles";
@@ -11,13 +11,16 @@ import { GuideDialog } from "../museum/GuideDialog";
 import { detailScreens, readRoomLocation, roomPath } from "./detail-model";
 import SignalDetails, { Magnifier } from "./SignalDetails";
 import "./SignalRoom.css";
+import Showcase from "./Showcase";
+import ShowcaseViewer from "./ShowcaseViewer";
+import { createTour, showcaseScreens } from "./tour";
 
 const themes = {
-  leafia:     { accent:"#36f8ff", light:"#00efff", hue:0,   ja:["観葉植物のお世話を、","もっと簡単に。"] },
-  widgetplay: { accent:"#c3a2ff", light:"#a484ff", hue:43,  ja:["ホーム画面で遊べる、","9つのゲーム。"] },
-  loadnote:   { accent:"#7affbf", light:"#43ff97", hue:-47, ja:["トレーニングの","重量と回数を記録。"] },
+  leafia:     { accent:"#36f8ff", light:"#00efff", hue:0,   ja:["水やりや肥料の予定と記録を、","鉢ごとに管理。"], en:["Water and feed each plant","on its own schedule."] },
+  widgetplay: { accent:"#c3a2ff", light:"#a484ff", hue:43,  ja:["ホーム画面で遊べる、","9つのゲーム。"], en:["Nine games, right on","your Home Screen."] },
+  loadnote:   { accent:"#7affbf", light:"#43ff97", hue:-47, ja:["筋トレの重量と回数を記録し、","種目ごとの伸びを確認。"], en:["Log weights and reps.","Track each lift over time."] },
   studyseed:  { accent:"#ffda95", light:"#ffbd51", hue:187 },
-  yolkaboo:   { accent:"#ffab83", light:"#ff8154", hue:143, ja:["たまごを運ぶ、","横スクロールレース。"] },
+  yolkaboo:   { accent:"#ffab83", light:"#ff8154", hue:143, ja:["たまごを運ぶ、","横スクロールレース。"], en:["Race across the hills.","Keep the egg on board."] },
 };
 
 function AppMenu({rooms, current, lang, copy, languagePath, choose, close}) {
@@ -94,6 +97,20 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   const [feature,setFeature]=useState(0);
   const [sequence,setSequence]=useState(0);
   const [overlay,setOverlay]=useState(null);
+  const [gridMode,setGridMode]=useState(false);
+  const [paused,setPaused]=useState(false);
+  useEffect(()=>{
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    const update=()=>{
+      if (reduced.matches) {
+        setPaused(true);
+        setGridMode(true);
+      }
+    };
+    update();
+    reduced.addEventListener("change",update);
+    return ()=>reduced.removeEventListener("change",update);
+  },[]);
   const tabs=useRef([]);
   const touch=useRef(null);
   const ignoreClick=useRef(false);
@@ -103,6 +120,9 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   const room=rooms[selected];
   const { product, pendingSummary }=profiles[room.id];
   const screens=useMemo(()=>detailScreens(room,product,language),[room,product,language]);
+  const grid=gridMode && !!product;
+  const gallery=useMemo(()=>showcaseScreens(room,screens,language),[room,screens,language]);
+  const tour=useMemo(()=>createTour(room,language,pendingSummary),[room,language,pendingSummary]);
   const cover=room.slug==="leafia" && language==="en" ? product.screenshots[0] : null;
   const featureFrame=featureImages[room.slug]?.[feature];
   const shot=view==="screens" ? screens[frame] : view==="features" ? screens[featureFrame] : null;
@@ -180,7 +200,7 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   useEffect(()=>{
     if(overlay) return;
     const keys=e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented) return;
+      if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target.tagName==="INPUT") return;
       if(e.key==="Escape" && view) {
         e.preventDefault();
         closeDetails();
@@ -200,7 +220,8 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   });
   function down(e) {
     ignoreClick.current=false;
-    if(e.isPrimary && e.pointerType!=="mouse" && !overlay)
+    touch.current=null;
+    if(e.isPrimary && e.button===0 && !overlay && !e.target.closest("input,#controls,a"))
       touch.current={id:e.pointerId,x:e.clientX,y:e.clientY};
   }
   function up(e) {
@@ -217,36 +238,41 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   }
   return (
     <div className="signal-root" lang={language} data-room={room.slug} data-view={view ?? "home"}
-      style={{"--signal-accent":theme.accent,"--room-hue":theme.hue+"deg"}}>
+      data-mode={view?"detail":grid?"grid":"story"} data-paused={paused}
+      style={{"--signal-accent":theme.accent,"--signal-light":theme.light,"--room-hue":theme.hue+"deg"}}>
       <section className="signal-stage" aria-label={copy.title} onPointerDown={down} onPointerUp={up}
         onPointerCancel={()=>{touch.current=null;}}
         onClickCapture={e=>{if(ignoreClick.current && e.detail) {e.preventDefault();e.stopPropagation();ignoreClick.current=false;}}}>
         <div className="signal-room" aria-hidden="true"/>
-        <div className="signal-hud-wrap" aria-hidden="true">
+        {(view || room.previewStatus) && <div className="signal-hud-wrap" aria-hidden="true">
           <SignalHud slug={room.slug} lang={language} key={room.slug}/>
-        </div>
-        <Particles slug={room.slug} tint={theme.light} sequence={sequence} paused={!!overlay}/>
+        </div>}
+        <Particles slug={room.slug} tint={theme.light} sequence={sequence} paused={!!overlay} still={paused}/>
         <div className="signal-pass" key={room.slug+sequence} aria-hidden="true"/>
         <header className="signal-header">
           <button type="button" className="signal-brand" onClick={()=>view ? closeDetails() : choose(0)} aria-label={"ivy develop · "+copy.title}>ivy develop</button>
           {view && <button type="button" className="signal-back" onClick={closeDetails}>
             <ArrowLeft aria-hidden="true" size={19}/>{ja?"戻る":"Back"}
           </button>}
-          <button type="button" className="signal-list" aria-haspopup="dialog" aria-expanded={overlay==="list"}
-            onClick={()=>setOverlay("list")}>{label}<span aria-hidden="true"/></button>
+          {!view && <div className="projection-links">
+            <button type="button" ref={readRef} onClick={()=>show("overview")}>
+              {ja?"詳しく見る":"Details"}<ArrowUpRight aria-hidden="true"/>
+            </button>
+            {gallery.length>0 && <button type="button" aria-haspopup="dialog" onClick={()=>setOverlay({index:true})}>
+              {ja?"全"+gallery.length+"画面を見る":"All "+gallery.length+" screens"}<LayoutGrid aria-hidden="true"/>
+            </button>}
+          </div>}
+          <button type="button" className="signal-list" aria-label={label} aria-haspopup="dialog" aria-expanded={overlay==="list"}
+            onClick={()=>setOverlay("list")}><span className="signal-list-text">{label}</span><span aria-hidden="true"/></button>
         </header>
-        {view ? <SignalDetails key={"detail-"+room.id} {...{room,product,pendingSummary,copy,view,show,screens,frame,setFrame,feature,
-          setFeature,openGuide,zoom,headingRef}} lang={language}/> : <div className="signal-story">
-          <div key={room.slug} aria-live="polite" aria-atomic="true">
-            <h1>{room.name}</h1>
-            <p>{ja && theme.ja ? theme.ja.map(line=><span key={line}>{line}</span>) : room.summary}</p>
-          </div>
-          <button type="button" className="signal-read" ref={readRef} onClick={()=>show("overview")}>
-            {ja?"詳しく見る":"View details"}<ArrowUpRight size={22} strokeWidth={1.35} aria-hidden="true"/>
-          </button>
-        </div>}
-        <Phone key={room.slug} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
-          label={view==="screens" ? (ja?"拡大する":"Enlarge") : room.previewStatus ? (view ? (ja?"戻る":"Back") : copy.details) : copy.viewScreen}/>
+        {view ? <>
+          <SignalDetails key={"detail-"+room.id} {...{room,product,pendingSummary,copy,view,show,screens,frame,setFrame,feature,
+            setFeature,openGuide,zoom,headingRef}} lang={language}/>
+          <Phone key={room.slug} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
+            label={view==="screens" ? (ja?"拡大する":"Enlarge") : room.previewStatus ? (ja?"戻る":"Back") : copy.viewScreen}/>
+        </> : <Showcase {...{room,theme,tour,grid,paused,setPaused}} lang={language} screens={gallery}
+          suspended={!!overlay} open={setOverlay} details={()=>show("overview")}
+          toggleGrid={()=>{if(grid) setPaused(false); setGridMode(!grid);}}/>}
         <nav className="signal-nav" aria-label={label}>
           <button type="button" className="signal-arrow" aria-label={copy.previous} onClick={()=>choose(selected-1)}>
             <ArrowLeft aria-hidden="true" strokeWidth={1.15}/></button>
@@ -264,6 +290,9 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
       {overlay==="list" && <AppMenu rooms={rooms} current={room} lang={language}
         copy={copy} languagePath={roomPath(copy.alternateLanguage,room.slug,view)} choose={choose}
         close={()=>setOverlay(null)}/>}
+      {(overlay?.index || overlay?.screen!=null) &&
+        <ShowcaseViewer room={room} screens={gallery} chapters={tour.chapters} lang={language}
+          initial={overlay} onClose={()=>setOverlay(null)}/>}
       {overlay==="zoom" && <Magnifier screen={shot} lang={language} {...{screens,frame,setFrame}}
         onClose={()=>setOverlay(null)}/>}
       {overlay?.kind && <div className="signal-detail-guide">

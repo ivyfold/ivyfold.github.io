@@ -10,7 +10,7 @@ function initialise(host) {
   const cache = new Map();
   const cloud = makeCloud(count);
   let canvas, renderer, request = 0, start = 0, last = 0;
-  let from, next, active = false, paused = false, dirty = true;
+  let from, next, active = false, paused = false, frozen = false, dirty = true;
   const view = { x:0, y:0, clock:0, rgb:[], dirty:true };
   let pointerX=0, pointerY=0;
   // Pointer feedback decays independently, never disturbing the actual targets.
@@ -40,7 +40,7 @@ function initialise(host) {
   function tick(now) {
     request=0;
     if (!next || paused || document.hidden) return;
-    const still=preference.matches;
+    const still=frozen || preference.matches;
     if (!still && !active && now-last<32) { wake(); return; }
     const t = still ? 1 : clamp((now-start)/duration);
     if(active) {
@@ -66,7 +66,7 @@ function initialise(host) {
     if(!request && !paused && !document.hidden) request=requestAnimationFrame(tick);
   }
   function point(e) {
-    if (paused || preference.matches || !e.isPrimary) return;
+    if (paused || frozen || preference.matches || !e.isPrimary) return;
     if (e.pointerType!=="touch") {
       pointerX=e.clientX/window.innerWidth-.5;
       pointerY=e.clientY/window.innerHeight-.5;
@@ -97,6 +97,7 @@ function initialise(host) {
       active=true;
       wake();
     },
+    freeze(value) { frozen=value; wake(); },
     pause(value) { paused=value; if(!paused) wake(); },
     dispose() {
       cancelAnimationFrame(request);
@@ -112,7 +113,7 @@ function initialise(host) {
   };
 }
 
-export default function Particles({slug, tint, sequence, paused}) {
+export default function Particles({slug, tint, sequence, paused, still}) {
   const host=useRef(null);
   const engine=useRef(null);
   useEffect(()=>{
@@ -121,5 +122,6 @@ export default function Particles({slug, tint, sequence, paused}) {
   },[]);
   useEffect(()=>engine.current.select(slug,tint),[sequence,slug,tint]);
   useEffect(()=>engine.current.pause(paused),[paused]);
+  useEffect(()=>engine.current.freeze(still),[still]);
   return <div className="signal-cloud" aria-hidden="true" ref={host} />;
 }
