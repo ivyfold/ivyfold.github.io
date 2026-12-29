@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Local screenshots in the static export. */
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Columns4, Pause, Play, RotateCcw } from "lucide-react";
 import { asset } from "../museum/museum";
 import { createProjector } from "./projector";
@@ -25,33 +25,34 @@ function ScreenGrid({chapters, screens, open, ja, moving}) {
   </div>;
 }
 
-export default function Showcase({room, theme, screens, tour, lang, grid, toggleGrid, paused, setPaused, open, details, suspended}) {
+export default function Showcase({room, theme, screens, tour, lang, grid, toggleGrid, paused, setPaused, open, details, suspended, switching}) {
   const host=useRef(null);
   const projector=useRef(null);
   const clock=useRef(null);
   const canvas=useRef(null);
   const transfer=useRef(null);
   const [movingTour,setMovingTour]=useState(null);
-  const moving=movingTour===tour;
+  if (switching && movingTour) setMovingTour(null);
+  const moving=movingTour===tour && !switching;
   const ja=lang==="ja";
   const preview=room.previewStatus;
   const playLabel=paused ? (ja?"紹介を再生":"Play tour") : (ja?"紹介を一時停止":"Pause tour");
   const toggle=<button type="button" id="playStory" aria-label={playLabel} title={playLabel}
     onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>;
 
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const root=host.current;
     projector.current=createProjector(root.querySelector("#dust"),root.querySelector("#theatre"),root.querySelector("#hero"));
     return ()=>projector.current.dispose();
   },[]);
   // App switches start a new tour but retain the user's playback preference.
-  const startPaused=useEffectEvent(()=>paused);
-  useEffect(()=>{
+  const startPaused=useEffectEvent(()=>paused || switching);
+  useLayoutEffect(()=>{
     clock.current=playback(host.current,projector.current,tour,theme.light,ja,startPaused());
     return ()=>clock.current.dispose();
   },[tour,theme,ja]);
-  useEffect(()=>clock.current.pause(paused),[paused,tour]);
-  useEffect(()=>clock.current.suspend(suspended || grid || moving),[suspended,grid,moving,tour]);
+  useLayoutEffect(()=>clock.current.suspend(suspended || grid || moving || switching),[suspended,grid,moving,switching,tour]);
+  useLayoutEffect(()=>clock.current.pause(paused),[paused,tour]);
 
   // Keep both real layouts mounted while the particles travel. Another click
   // reverses the same flight without remounting the canvas or the recording.
@@ -76,7 +77,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
   }
 
   return <>
-    <section className="projection-product" aria-labelledby="appName">
+    <section className="projection-product" inert={switching} aria-labelledby="appName">
       <div id="copy" key={room.slug}>
         <h1 id="appName" aria-live="polite">{room.name}</h1>
         <p id="tagline">{preview || theme[lang].map(line=><span key={line}>{line}</span>)}</p>
@@ -91,7 +92,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         </div>
       </div>
     </section>
-    <section id="story" ref={host} hidden={grid && !moving} inert={moving} aria-label={ja?"アプリ紹介":"App tour"}>
+    <section id="story" ref={host} hidden={grid && !moving} inert={moving || switching} aria-label={ja?"アプリ紹介":"App tour"}>
       <div id="theatre">
         <div className="lightshaft" aria-hidden="true"/>
         <div id="well" aria-hidden="true"><div className="disc"><i/><i/><i/></div></div>
@@ -144,7 +145,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         </div>
       </>}
     </section>
-    {(grid || moving) && <ScreenGrid key={room.slug} {...{screens,open,ja,moving}} chapters={tour.chapters}/>}
+    {(grid || moving) && <ScreenGrid key={room.slug} {...{screens,open,ja}} moving={moving || switching} chapters={tour.chapters}/>}
     {moving && <canvas className="projection-transfer" aria-hidden="true" ref={canvas}/>}
   </>;
 }

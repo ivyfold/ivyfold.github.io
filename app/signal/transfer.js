@@ -1,6 +1,7 @@
-// One reversible timeline. A point always belongs to the same place on the
-// large projection and to one of the four smaller displays.
+// Layout changes and app switches share the same particle field and timing.
+// Each point belongs to a fixed spot on both its source and destination.
 const duration = 1650;
+const handoff = .31;
 const tau = Math.PI * 2;
 const clamp = n => Math.min(1,Math.max(0,n));
 const smooth = n => n*n*(3-2*n);
@@ -18,7 +19,7 @@ function phonePoint(random, edge) {
   return [u-Math.sign(u)*dx*(1-1/radius),v-Math.sign(v)*dy*(1-1/radius)];
 }
 
-export function lightPaths(hero, targets) {
+export function lightPaths(hero, targets, origins) {
   // Seed once per transition. Reversing changes only the direction of time.
   let seed=90743;
   function random() {
@@ -29,11 +30,12 @@ export function lightPaths(hero, targets) {
   const stacked=targets[2].y>targets[0].y+targets[0].h*.5;
   const paths=[];
   targets.forEach((box,i)=>{
+    const origin=origins?.[i] ?? hero;
     const side=box.x<hero.x ? -1 : 1;
     // Split into four curved streams. On a phone they fan into the corners;
     // on desktop the outer pair takes the higher arcs.
-    const bendX=side*hero.h*(stacked ? .18 : .07);
-    const bendY=hero.h*(stacked ? (i<2?-.16:.16) : (i===0||i===3?-.29:.20));
+    const bendX=origins ? 0 : side*hero.h*(stacked ? .18 : .07);
+    const bendY=origins ? 0 : hero.h*(stacked ? (i<2?-.16:.16) : (i===0||i===3?-.29:.20));
     for (let j=0;j<count;j++) {
       const edge=j<count*.44;
       const [u,v]=phonePoint(random,edge);
@@ -41,7 +43,7 @@ export function lightPaths(hero, targets) {
       const scatter=hero.h*(.014+.15*random()**4);
       const phase=random()*tau;
       paths.push({
-        box, u,v,x,y,edge,phase,
+        origin,box, u,v,x,y,edge,phase, arm:i*tau/4,
         // Peel away from top to bottom and assemble from the bases up.
         start:.075+.19*(v+.5)+.16*random(),
         end:.54+.15*(.5-y)+.14*random()+.018*i,
@@ -59,6 +61,12 @@ function sprite(color) {
   stamp.width=stamp.height=32;
   const ctx=stamp.getContext("2d");
   if (!ctx) return null;
+  tint(ctx,color);
+  return stamp;
+}
+
+function tint(ctx,color) {
+  ctx.clearRect(0,0,32,32);
   const glow=ctx.createRadialGradient(16,16,0,16,16,16);
   glow.addColorStop(0,"#ffffff");
   glow.addColorStop(.14,"#ffffffed");
@@ -67,22 +75,38 @@ function sprite(color) {
   glow.addColorStop(1,color+"00");
   ctx.fillStyle=glow;
   ctx.fillRect(0,0,32,32);
-  return stamp;
 }
 
-function drawLight(ctx, lamp, paths, hero, t, color) {
+function drawLight(ctx, lamp, paths, hero, t, color, direction=0) {
+  // An app swap may change the number and positions of phones. The destination
+  // has no influence until the old screens have completely dissolved.
+  const arrival=ramp(t,handoff,.68);
   const strength=ramp(t,0,.085)*(1-ramp(t,.89,1));
   const size=Math.max(1,hero.h/450);
   ctx.beginPath();
   for (const p of paths) {
-    const {box}=p;
+    const {origin,box}=p;
     const f=smooth(clamp((t-p.start)/(p.end-p.start)));
     const arc=4*f*(1-f);
     // The edges fold into thin ribbons mid-flight, then reopen to form the
     // radiused bezel and illuminated point matrix of each recipient.
     const spread=1-.92*arc;
-    const x=mix(hero.x,box.x,f)+spread*mix(p.u*hero.w,p.x*box.w,f)+arc*p.bendX;
-    const y=mix(hero.y,box.y,f)+spread*mix(p.v*hero.h,p.y*box.h,f)+arc*p.bendY;
+    const progress=direction ? arrival : f;
+    let bx=p.bendX, by=p.bendY, turnX=0, turnY=0;
+    if (direction) {
+      // Carry the light around the projection, even when the two phones
+      // occupy exactly the same spot. Reverse the curl when moving back.
+      const spin=direction*tau*.82;
+      const angle=p.arm+spin*(f-.5);
+      const radius=mix(origin.h,box.h,progress)*.32;
+      const dx=radius*Math.cos(angle), dy=radius*Math.sin(angle);
+      bx+=dx;
+      by+=dy;
+      turnX=-dy*spin*arc;
+      turnY=dx*spin*arc;
+    }
+    const x=mix(origin.x,box.x,progress)+spread*mix(p.u*origin.w,p.x*box.w,progress)+arc*bx;
+    const y=mix(origin.y,box.y,progress)+spread*mix(p.v*origin.h,p.y*box.h,progress)+arc*by;
     const pulse=.78+.22*Math.sin(p.phase+15*t);
     const atRest=p.edge ? mix(.34,.95,f) : mix(.18,.55,f);
     ctx.globalAlpha=strength*pulse*(.35+.65*p.energy)*mix(atRest,.89,arc);
@@ -93,8 +117,8 @@ function drawLight(ctx, lamp, paths, hero, t, color) {
       // even if the user reverses direction during a frame.
       const length=arc*.046;
       ctx.moveTo(x,y);
-      ctx.lineTo(x-length*(box.x-hero.x+(4-8*f)*p.bendX),
-        y-length*(box.y-hero.y+(4-8*f)*p.bendY));
+      ctx.lineTo(x-length*(box.x-origin.x+(4-8*f)*bx+turnX),
+        y-length*(box.y-origin.y+(4-8*f)*by+turnY));
     }
   }
   ctx.globalAlpha=.46*strength;
@@ -124,11 +148,7 @@ function reveal(ctx, element, box, cut, color) {
   ctx.shadowBlur=0;
 }
 
-export function createTransfer(story, canvas, color, finish) {
-  const gallery=story.parentElement.querySelector("#gallery");
-  const hero=story.querySelector("#hero");
-  const phones=[...gallery.querySelectorAll(".signal-phone")];
-  const entries=phones.map(phone=>phone.closest(".entry"));
+function surface(canvas,finish) {
   const ctx=canvas.getContext("2d");
   const area=canvas.getBoundingClientRect();
   const scale=Math.min(window.devicePixelRatio || 1,2,2200/area.width);
@@ -138,6 +158,38 @@ export function createTransfer(story, canvas, color, finish) {
     const b=node.getBoundingClientRect();
     return {x:b.left-area.left+b.width/2,y:b.top-area.top+b.height/2,w:b.width,h:b.height};
   };
+  // A changed viewport invalidates the measured rectangles. Settle on
+  // the requested layout immediately instead of landing at obsolete positions.
+  const preference=matchMedia("(prefers-reduced-motion: reduce)");
+  function resized() {
+    const next=canvas.getBoundingClientRect();
+    if (next.width!==area.width || next.height!==area.height) finish();
+  }
+  window.addEventListener("resize",resized);
+  document.addEventListener("visibilitychange",finish);
+  preference.addEventListener("change",finish);
+  return {
+    ctx,bounds,area,preference,
+    clear() {
+      ctx.setTransform(scale,0,0,scale,0,0);
+      ctx.clearRect(0,0,area.width,area.height);
+      ctx.globalCompositeOperation="lighter";
+    },
+    release() {
+      window.removeEventListener("resize",resized);
+      document.removeEventListener("visibilitychange",finish);
+      preference.removeEventListener("change",finish);
+      canvas.width=canvas.height=0;
+    },
+  };
+}
+
+export function createTransfer(story, canvas, color, finish) {
+  const gallery=story.parentElement.querySelector("#gallery");
+  const hero=story.querySelector("#hero");
+  const phones=[...gallery.querySelectorAll(".signal-phone")];
+  const entries=phones.map(phone=>phone.closest(".entry"));
+  const {ctx,bounds,clear,release,preference,area}=surface(canvas,finish);
   const source=bounds(story.querySelector("#chassis"));
   const boxes=phones.map(bounds);
   const lamp=ctx && sprite(color);
@@ -145,9 +197,7 @@ export function createTransfer(story, canvas, color, finish) {
   let position, destination, request, last;
 
   function draw(t) {
-    ctx.setTransform(scale,0,0,scale,0,0);
-    ctx.clearRect(0,0,area.width,area.height);
-    ctx.globalCompositeOperation="lighter";
+    clear();
     story.style.setProperty("--labels",1-ramp(t,0,.17));
     story.style.setProperty("--beam",1-ramp(t,.04,.37));
     reveal(ctx,hero,source,ramp(t,.04,.275),color);
@@ -170,16 +220,6 @@ export function createTransfer(story, canvas, color, finish) {
     else request=requestAnimationFrame(tick);
   }
 
-  // A changed viewport invalidates all five measured rectangles. Settle on
-  // the requested layout immediately instead of landing at obsolete positions.
-  const preference=matchMedia("(prefers-reduced-motion: reduce)");
-  function resized() {
-    const next=canvas.getBoundingClientRect();
-    if (next.width!==area.width || next.height!==area.height) finish();
-  }
-  window.addEventListener("resize",resized);
-  document.addEventListener("visibilitychange",finish);
-  preference.addEventListener("change",finish);
   return {
     aim(grid) {
       destination=Number(grid);
@@ -195,9 +235,7 @@ export function createTransfer(story, canvas, color, finish) {
     },
     dispose() {
       cancelAnimationFrame(request);
-      window.removeEventListener("resize",resized);
-      document.removeEventListener("visibilitychange",finish);
-      preference.removeEventListener("change",finish);
+      release();
       story.style.removeProperty("--labels");
       story.style.removeProperty("--beam");
       hero.style.removeProperty("--wipe");
@@ -207,7 +245,126 @@ export function createTransfer(story, canvas, color, finish) {
         entry.style.removeProperty("--beam");
         entry.style.removeProperty("--labels");
       }
-      canvas.width=canvas.height=0;
+    },
+  };
+}
+
+// Only the currently visible layout participates. In particular the upcoming
+// app has one preview phone even when its neighbours have four screens.
+function projections(stage,bounds) {
+  const gallery=stage.querySelector("#gallery");
+  if (gallery) return [...gallery.querySelectorAll(".signal-phone")].map(phone=>({
+    phone, group:phone.closest(".entry"), box:bounds(phone),
+  }));
+  const story=stage.querySelector("#story");
+  if (story) return [{phone:story.querySelector("#hero"),group:story,box:bounds(story.querySelector("#chassis"))}];
+  const group=stage.querySelector(".signal-device");
+  const phone=group.querySelector(".signal-phone");
+  return [{phone,group,box:bounds(phone)}];
+}
+
+function blendLight(from,to,t) {
+  let result="#";
+  for (let i=1;i<7;i+=2) {
+    const channel=hex=>parseInt(hex.slice(i,i+2),16);
+    result+=Math.round(mix(channel(from),channel(to),t)).toString(16).padStart(2,"0");
+  }
+  return result;
+}
+
+export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish) {
+  const stage=canvas.parentElement;
+  let swapped=false, finished=false, request, redirect;
+  function complete() {
+    if (finished) return;
+    finished=true;
+    cancelAnimationFrame(request);
+    if (!swapped || redirect) swap();
+    finish();
+  }
+  const {ctx,bounds,clear,release,preference,area}=surface(canvas,complete);
+  let phones=projections(stage,bounds);
+  const source=phones[0].box;
+  const origins=Array.from({length:4},(_,i)=>phones[i%phones.length].box);
+  const targets=origins.map(box=>({...box}));
+  const paths=ctx && lightPaths(source,targets,origins);
+  const lamp=ctx && sprite(fromColor);
+  let color=fromColor;
+
+  function reset() {
+    for (const {phone,group} of phones) {
+      phone.style.removeProperty("--wipe");
+      group.style.removeProperty("--beam");
+      group.style.removeProperty("--labels");
+    }
+  }
+  function paintScreens(t,color) {
+    for (const [i,{phone,group,box}] of phones.entries()) {
+      const delay=i*.014;
+      const cut=swapped ? 1-ramp(t-delay,.67,.93) : ramp(t,.025,.28);
+      reveal(ctx,phone,box,cut,color);
+      group.style.setProperty("--beam",swapped ? ramp(t-delay,.50,.79) : 1-ramp(t,.06,.34));
+      group.style.setProperty("--labels",swapped ? ramp(t-delay,.71,.92) : 1-ramp(t,0,.19));
+    }
+  }
+  function changeApp() {
+    // Hide the source even when a slow frame crossed the hand-off point.
+    paintScreens(handoff,fromColor);
+    swap();
+    swapped=true;
+    reset();
+    phones=projections(stage,bounds);
+    // Exchange light with the neighbouring phone. On a 2x2 grid follow
+    // the perimeter rather than traversing the diagonal.
+    const order=phones.length===4 && phones[2].box.y>phones[0].box.y+phones[0].box.h*.5
+      ? [0,1,3,2] : [0,1,2,3];
+    for (let i=0;i<4;i++) {
+      const next=order[(order.indexOf(i)+direction+4)%4];
+      Object.assign(targets[i],phones[next%phones.length].box);
+    }
+  }
+  let previous=performance.now(), position=0;
+  function tick(now) {
+    const dt=Math.max(0,now-previous)/duration;
+    previous=now;
+    clear();
+    if (redirect) {
+      // Retrace only the landing portion. Never flash a fully assembled
+      // intermediate app, or restart from the original phone on rapid taps.
+      position=Math.max(handoff,position-2*dt);
+      if (position===handoff) {
+        toColor=redirect;
+        redirect=null;
+        changeApp();
+      }
+    } else {
+      position=clamp(position+dt);
+      if (!swapped && position>=handoff) changeApp();
+    }
+    const next=blendLight(fromColor,toColor,ramp(position,handoff,.72));
+    if (color!==next) {
+      color=next;
+      tint(lamp.getContext("2d"),color);
+    }
+    paintScreens(position,color);
+    drawLight(ctx,lamp,paths,source,position,color,direction);
+    if (position===1) complete();
+    else request=requestAnimationFrame(tick);
+  }
+  if (!lamp || preference.matches || !area.width || !source.h) {
+    request=requestAnimationFrame(complete);
+  } else {
+    tick(previous);
+  }
+  return {
+    redirect(color) {
+      if (swapped) redirect=color===toColor ? null : color;
+      else toColor=color;
+    },
+    dispose() {
+      cancelAnimationFrame(request);
+      reset();
+      release();
     },
   };
 }

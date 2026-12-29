@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lightPaths, createTransfer } from "../app/signal/transfer.js";
+import { lightPaths, createTransfer, createAppTransfer } from "../app/signal/transfer.js";
 
 const hero={x:400,y:320,w:160,h:340};
 const targets=columns=>Array.from({length:4},(_,i)=>({
@@ -21,9 +21,20 @@ test("each phone receives both bezel and screen particles in a row and in a two-
   }
 });
 
-function mount(t) {
+const visible=/^none$/, hidden=/^inset\(100%[ )]/;
+const inside=([x,y],b)=>Math.abs(x-b.x)<=b.w/2+.001 && Math.abs(y-b.y)<=b.h/2+.001;
+
+function checkPoints(points, destinations) {
+  assert.ok(points.length>0);
+  assert.ok(points.every(p=>destinations.some(b=>inside(p,b))));
+  for(const box of destinations) assert.ok(points.some(p=>inside(p,box)));
+}
+
+// The same virtual frame clock, canvas and viewport offset drive both transitions.
+function stage(t,reduced=false) {
   let now=0, request=0, finishes=0, trails=0, points=[];
   const frames=new Map(), preference=new EventTarget();
+  preference.matches=reduced;
   const gradient=()=>({addColorStop(){}});
   const ctx={
     createLinearGradient:gradient,createRadialGradient:gradient,fillRect(){},setTransform(){},
@@ -41,47 +52,48 @@ function mount(t) {
     style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},
     getBoundingClientRect:()=>({left:31+x-w/2,top:49+y-h/2,width:w,height:h}),
   });
-  const story=node(), source=node(), boxes=targets(2), entries=boxes.map(node);
-  const phones=boxes.map((box,i)=>({...node(box),closest:()=>entries[i]}));
-  story.parentElement={querySelector:()=>({querySelectorAll:()=>phones})};
-  story.querySelector=id=>id==="#hero" ? source : node();
   const canvas={...node({x:400,y:320,w:800,h:640}),getContext:()=>ctx};
-  const animation=createTransfer(story,canvas,"#acfaff",()=>finishes++);
   const step=(dt=32)=>{
+    assert.ok(request<1000,"the frame loop must settle");
     assert.equal(frames.size,1);
     const [tick]=frames.values();
     frames.clear();
     tick(now+=dt);
     return points;
   };
-  function checkLayout(grid) {
-    const destinations=grid ? boxes : [hero];
-    assert.ok(points.length>0);
-    const inside=([x,y],b)=>Math.abs(x-b.x)<=b.w/2+.001 && Math.abs(y-b.y)<=b.h/2+.001;
-    assert.ok(points.every(p=>destinations.some(b=>inside(p,b))));
-    for(const box of destinations) assert.ok(points.some(p=>inside(p,box)));
-    const visible=/^none$/, hidden=/^inset\(100%[ )]/;
-    assert.match(source.style["--wipe"],grid ? hidden : visible);
-    for(const phone of phones) assert.match(phone.style["--wipe"],grid ? visible : hidden);
-    assert.equal(story.style["--labels"],Number(!grid));
-    for(const entry of entries) assert.equal(entry.style["--labels"],Number(grid));
-  }
-  function cleanup(){
+  function cleanup(animation,elements){
     const before=finishes;
     animation.dispose();
     assert.equal(frames.size,0);
     assert.deepEqual([canvas.width,canvas.height],[0,0]);
-    for(const el of [story,source,...phones,...entries]) assert.ok(!Object.keys(el.style).some(k=>k.startsWith("--")));
+    for(const el of elements) assert.ok(!Object.keys(el.style).some(k=>k.startsWith("--")));
     window.dispatchEvent(new Event("resize"));
     document.dispatchEvent(new Event("visibilitychange"));
     preference.dispatchEvent(new Event("change"));
     assert.equal(finishes,before);
   }
   return {
-    aim:animation.aim,step,cleanup,checkLayout,
+    node,canvas,step,cleanup,points:()=>points,color:()=>ctx.strokeStyle,finish:()=>finishes++,
     resize:()=>{canvas.getBoundingClientRect=node().getBoundingClientRect;},
     flying:()=>trails>0,finished:()=>finishes,
   };
+}
+
+function mount(t) {
+  const sim=stage(t), {node,canvas}=sim;
+  const story=node(), source=node(), boxes=targets(2), entries=boxes.map(node);
+  const phones=boxes.map((box,i)=>({...node(box),closest:()=>entries[i]}));
+  story.parentElement={querySelector:()=>({querySelectorAll:()=>phones})};
+  story.querySelector=id=>id==="#hero" ? source : node();
+  const animation=createTransfer(story,canvas,"#acfaff",sim.finish);
+  function checkLayout(grid) {
+    checkPoints(sim.points(),grid ? boxes : [hero]);
+    assert.match(source.style["--wipe"],grid ? hidden : visible);
+    for(const phone of phones) assert.match(phone.style["--wipe"],grid ? visible : hidden);
+    assert.equal(story.style["--labels"],Number(!grid));
+    for(const entry of entries) assert.equal(entry.style["--labels"],Number(grid));
+  }
+  return {...sim,aim:animation.aim,checkLayout,cleanup:()=>sim.cleanup(animation,[story,source,...phones,...entries])};
 }
 
 for(const grid of [true,false]) {
@@ -121,4 +133,157 @@ test("a redundant resize does not interrupt a flight, a changed layout does",t=>
   window.dispatchEvent(new Event("resize"));
   assert.equal(sim.finished(),1);
   sim.cleanup();
+});
+
+// The outgoing and incoming layouts deliberately have different coordinates,
+// even for equal phone counts. A stale measurement cannot satisfy both.
+function room(node, kind, next) {
+  const grid=kind==="grid";
+  const boxes=grid ? targets(next ? 2 : 4) : [{...hero,x:next ? 600 : 210}];
+  const host=node(), shells=boxes.map(node), screens=boxes.map(box=>node(kind==="story" ? hero : box));
+  const selector={grid:"#gallery",story:"#story",detail:".signal-device"}[kind];
+  host.querySelectorAll=s=>s===".signal-phone" ? screens : [];
+  host.querySelector=s=>({"#hero":screens[0],"#chassis":shells[0],".signal-phone":screens[0]})[s] ?? null;
+  screens.forEach((screen,i)=>{screen.closest=s=>s===".entry" ? shells[i] : null;});
+  return {boxes,screens,elements:[host,...shells,...screens],selector,host};
+}
+
+function switchApps(t,from,to,direction,{reduced=false}={}) {
+  const sim=stage(t,reduced);
+  const old=room(sim.node,from,false), incoming=room(sim.node,to,true);
+  let current=old, swaps=0;
+  const outgoingClips=[];
+  sim.canvas.parentElement={querySelector:s=>s===current.selector ? current.host : null};
+  const swap=()=>{
+    assert.equal(++swaps,1);
+    assert.equal(sim.finished(),0);
+    for(const screen of old.screens) outgoingClips.push(screen.style["--wipe"]);
+    current=incoming;
+  };
+  const animation=createAppTransfer(sim.canvas,"#acfaff","#fed083",direction,swap,sim.finish);
+  return {...sim,old,incoming,outgoingClips,swapped:()=>swaps,cleanup:()=>sim.cleanup(animation,[...old.elements,...incoming.elements])};
+}
+
+for(const [from,to,direction] of [
+  ["story","story",1],["grid","grid",-1],["grid","grid",1],
+  ["grid","detail",1],["detail","grid",-1],["detail","detail",1],
+]) {
+  test("app change from "+from+" to "+to+" in direction "+direction+" lands at the new positions",t=>{
+    const sim=switchApps(t,from,to,direction);
+    const start=sim.points();
+    assert.equal(sim.color(),"#acfaff");
+    checkPoints(start,sim.old.boxes);
+    for(const screen of sim.old.screens) assert.match(screen.style["--wipe"],visible);
+    assert.equal(sim.swapped(),0);
+    let departed=false, collecting=false;
+    while(!sim.finished()) {
+      const before=sim.swapped();
+      const points=sim.step();
+      if(!before && sim.swapped()) {
+        for(const screen of sim.incoming.screens) assert.match(screen.style["--wipe"],hidden);
+      }
+      assert.ok(points.every(([x,y])=>Number.isFinite(x) && Number.isFinite(y)));
+      const boxes=sim.swapped() ? sim.incoming.boxes : sim.old.boxes;
+      const inFlight=points.some(p=>!boxes.some(b=>inside(p,b)));
+      if(sim.swapped()) collecting ||= inFlight;
+      else departed ||= inFlight;
+    }
+    assert.ok(departed && collecting);
+    assert.equal(sim.swapped(),1);
+    assert.equal(sim.finished(),1);
+    for(const clip of sim.outgoingClips) assert.match(clip,hidden);
+    assert.equal(sim.color(),"#fed083");
+    const end=sim.points();
+    checkPoints(end,sim.incoming.boxes);
+    if(from==="grid" && to==="grid") {
+      // In a two-row grid the neighbour of the upper right is the lower right.
+      const neighbour=direction>0 ? [1,3,0,2] : [2,0,3,1];
+      assert.equal(start.length,end.length);
+      assert.ok(start.every((point,i)=>{
+        const origin=sim.old.boxes.findIndex(box=>inside(point,box));
+        return inside(end[i],sim.incoming.boxes[neighbour[origin]]);
+      }));
+    }
+    for(const screen of sim.incoming.screens) assert.match(screen.style["--wipe"],visible);
+    sim.cleanup();
+  });
+}
+
+for(const afterSwap of [false,true]) {
+  test("cancelling "+(afterSwap ? "after" : "before")+" the swap leaves no future work",t=>{
+    const sim=switchApps(t,"story","grid",-1);
+    do {sim.step();} while(afterSwap && !sim.swapped());
+    sim.cleanup();
+    assert.equal(sim.swapped(),Number(afterSwap));
+    assert.equal(sim.finished(),0);
+  });
+}
+
+test("reduced motion replaces the app once without drawing particles",t=>{
+  const sim=switchApps(t,"grid","story",1,{reduced:true});
+  assert.equal(sim.step().length,0);
+  assert.equal(sim.swapped(),1);
+  assert.equal(sim.finished(),1);
+  sim.cleanup();
+});
+
+test("a viewport change settles the new app before the first flight completes",t=>{
+  const sim=switchApps(t,"story","grid",1);
+  sim.step();
+  sim.resize();
+  window.dispatchEvent(new Event("resize"));
+  assert.equal(sim.swapped(),1);
+  assert.equal(sim.finished(),1);
+  sim.cleanup();
+});
+
+test("a late frame hides all four old screens before exchanging them",t=>{
+  const sim=switchApps(t,"grid","story",-1);
+  sim.step(Number.MAX_SAFE_INTEGER);
+  assert.equal(sim.swapped(),1);
+  for(const clip of sim.outgoingClips) assert.match(clip,hidden);
+  checkPoints(sim.points(),sim.incoming.boxes);
+  assert.equal(sim.finished(),1);
+  sim.cleanup();
+});
+
+test("a new selection redirects light before and after the phone changes without flashing a full screen",t=>{
+  const sim=stage(t);
+  const old=room(sim.node,"story",false), middle=room(sim.node,"grid",true), last=room(sim.node,"story",true);
+  let current=old, next=middle;
+  sim.canvas.parentElement={querySelector:s=>s===current.selector ? current.host : null};
+  const motion=createAppTransfer(sim.canvas,"#eefafa","#a483fc",1,()=>{
+    for(const screen of current.screens) assert.match(screen.style["--wipe"],hidden);
+    current=next;
+  },sim.finish);
+  sim.step(250);
+  const clip=old.screens[0].style["--wipe"];
+  motion.redirect("#43ff97");
+  assert.equal(old.screens[0].style["--wipe"],clip);
+  sim.step(590);
+  assert.equal(current,middle);
+  next=last;
+  motion.redirect("#ff8154");
+  do {
+    sim.step();
+    for(const screen of current.screens) assert.match(screen.style["--wipe"],hidden);
+  } while(current===middle);
+  while(!sim.finished()) sim.step();
+  assert.equal(sim.finished(),1);
+  assert.equal(sim.color(),"#ff8154");
+  checkPoints(sim.points(),last.boxes);
+  sim.cleanup(motion,[...old.elements,...middle.elements,...last.elements]);
+});
+
+test("a missing sprite context cannot leave a phone disabled",t=>{
+  const sim=stage(t);
+  const current=room(sim.node,"story",false);
+  sim.canvas.parentElement={querySelector:s=>s===current.selector ? current.host : null};
+  let swapped=0;
+  document.createElement=()=>({getContext:()=>null});
+  const motion=createAppTransfer(sim.canvas,"#00efff","#ab8aff",-1,()=>swapped++,sim.finish);
+  assert.equal(sim.step().length,0);
+  assert.equal(swapped,1);
+  assert.equal(sim.finished(),1);
+  sim.cleanup(motion,current.elements);
 });

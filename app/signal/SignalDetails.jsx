@@ -88,7 +88,7 @@ function Features({features, active, onChange}) {
 }
 
 export default function SignalDetails({room, product, pendingSummary, copy, lang, view, show, screens, frame, setFrame,
-  feature, setFeature, openGuide, zoom, headingRef}) {
+  feature, setFeature, openGuide, zoom, headingRef, switching}) {
   const ja=lang==="ja";
   const screen=screens[frame];
   const tabs=[
@@ -96,7 +96,7 @@ export default function SignalDetails({room, product, pendingSummary, copy, lang
     ["features",ja?"主な機能":"Features"],
     ["screens",ja?"アプリ画面":"Screenshots"],
   ];
-  return <article className="signal-detail" aria-label={room.name}>
+  return <article className="signal-detail" aria-label={room.name} inert={switching}>
     <header>
       <h1 ref={headingRef} tabIndex={-1}>
         <img src={asset(room.entranceIcon)} alt="" width="62" height="62" />{room.name}

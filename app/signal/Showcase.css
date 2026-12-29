@@ -336,8 +336,8 @@
   position:absolute;inset:0;width:100%;height:100%;z-index:2;
   mix-blend-mode:screen;pointer-events:none;
 }
-#story[inert] #chassis,#gallery[inert] .signal-phone {clip-path:var(--wipe)}
+#story[inert] #chassis,#gallery[inert] .signal-phone,.signal-device[inert] .signal-phone {clip-path:var(--wipe)}
 #story[inert] :is(#controls,#scenes,#subtitle),#gallery[inert] .caption {opacity:var(--labels)}
-#story[inert] :is(#dust,#well),#gallery[inert] .signal-emitter {opacity:var(--beam)}
+#story[inert] :is(#dust,#well),#gallery[inert] .signal-emitter,.signal-device[inert] .signal-emitter {opacity:var(--beam)}
 #story[inert] #theatre .lightshaft {opacity:calc(.82 * var(--beam))}
 #story[inert] :is(button,input),#gallery[inert] .entry {pointer-events:none}
