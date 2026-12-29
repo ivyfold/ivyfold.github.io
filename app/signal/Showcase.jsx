@@ -1,15 +1,16 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Local screenshots in the static export. */
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Columns4, Pause, Play, RotateCcw } from "lucide-react";
 import { asset } from "../museum/museum";
 import { createProjector } from "./projector";
 import { playback, timeLabel } from "./playback";
+import { createTransfer } from "./transfer";
 import "./Showcase.css";
 
-function ScreenGrid({chapters, screens, open, ja}) {
-  return <div id="gallery" role="group" aria-label={ja?"主な4画面":"Four key screens"}>
+function ScreenGrid({chapters, screens, open, ja, moving}) {
+  return <div id="gallery" inert={moving} role="group" aria-label={ja?"主な4画面":"Four key screens"}>
     {chapters.map(({screen,title,gridTitle,action,gridAction})=>
       <button type="button" className="entry" key={screen} onClick={()=>open({screen})} aria-haspopup="dialog">
         <span className="pod">
@@ -28,6 +29,10 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
   const host=useRef(null);
   const projector=useRef(null);
   const clock=useRef(null);
+  const canvas=useRef(null);
+  const transfer=useRef(null);
+  const [movingTour,setMovingTour]=useState(null);
+  const moving=movingTour===tour;
   const ja=lang==="ja";
   const preview=room.previewStatus;
   const playLabel=paused ? (ja?"紹介を再生":"Play tour") : (ja?"紹介を一時停止":"Pause tour");
@@ -46,7 +51,29 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
     return ()=>clock.current.dispose();
   },[tour,theme,ja]);
   useEffect(()=>clock.current.pause(paused),[paused,tour]);
-  useEffect(()=>clock.current.suspend(suspended || grid),[suspended,grid,tour]);
+  useEffect(()=>clock.current.suspend(suspended || grid || moving),[suspended,grid,moving,tour]);
+
+  // Keep both real layouts mounted while the particles travel. Another click
+  // reverses the same flight without remounting the canvas or the recording.
+  useLayoutEffect(()=>{
+    if (!moving) return;
+    const animation=createTransfer(host.current,canvas.current,theme.light,()=>setMovingTour(null));
+    transfer.current=animation;
+    return ()=>{
+      animation.dispose();
+      transfer.current=null;
+    };
+  },[moving,theme.light]);
+  useLayoutEffect(()=>transfer.current?.aim(grid),[moving,grid]);
+
+  function switchLayout() {
+    if (!moving && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clock.current.suspend(true);
+      setMovingTour(tour);
+    }
+    if (grid) clock.current.reveal();
+    toggleGrid();
+  }
 
   return <>
     <section className="projection-product" aria-labelledby="appName">
@@ -55,7 +82,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         <p id="tagline">{preview || theme[lang].map(line=><span key={line}>{line}</span>)}</p>
         <div className="projection-actions">
           {preview ? toggle :
-            <button type="button" id="film" onClick={toggleGrid}>
+            <button type="button" id="film" onClick={switchLayout}>
               {grid?<Play/>:<Columns4/>}
               {grid ? (ja?"紹介を再生":"Play tour") : (ja?"4画面を並べる":"View 4 screens")}
             </button>}
@@ -64,7 +91,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         </div>
       </div>
     </section>
-    <section id="story" ref={host} hidden={grid} aria-label={ja?"アプリ紹介":"App tour"}>
+    <section id="story" ref={host} hidden={grid && !moving} inert={moving} aria-label={ja?"アプリ紹介":"App tour"}>
       <div id="theatre">
         <div className="lightshaft" aria-hidden="true"/>
         <div id="well" aria-hidden="true"><div className="disc"><i/><i/><i/></div></div>
@@ -117,6 +144,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         </div>
       </>}
     </section>
-    {grid && <ScreenGrid {...{screens,open,ja}} chapters={tour.chapters}/>}
+    {(grid || moving) && <ScreenGrid key={room.slug} {...{screens,open,ja,moving}} chapters={tour.chapters}/>}
+    {moving && <canvas className="projection-transfer" aria-hidden="true" ref={canvas}/>}
   </>;
 }

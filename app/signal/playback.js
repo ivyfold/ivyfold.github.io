@@ -104,6 +104,13 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
       video?.pause();
     } else if (!request) request=requestAnimationFrame(tick);
   }
+  // A grid opened during the initial projection or between scenes should
+  // come back to a readable phone, with no second assembly animation.
+  function settle() {
+    if (frame.scan===1) return;
+    const exit=index===tour.chapters.length-1 ? tour.total-1.1 : tour.starts[index+1]-.48;
+    time=Math.max(entry(index),Math.min(time,exit));
+  }
   // A fast scrub can finish before metadata or the previous seek completes.
   const mediaReady=e=>{if (e.target===video) alignVideo();};
   host.addEventListener("loadedmetadata",mediaReady,true);
@@ -112,6 +119,7 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
   draw();
   wake();
   return {
+    reveal() { settle(); draw(); },
     current:()=>({screen:frame.part.screen,clipTime:frame.clipTime}),
     jump(i) {
       time=paused ? entry(i) : tour.starts[i]+.01;
@@ -125,11 +133,8 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
       paused=value;
       // The pause button should leave something to read even mid-scan.
       // A deliberate seek, including all the way to zero, remains exact.
-      if (value && frame.scan<1) {
-        const exit=index===tour.chapters.length-1 ? tour.total-1.1 : tour.starts[index+1]-.48;
-        time=Math.max(entry(index),Math.min(time,exit));
-      }
-      if (!value) {
+      if (value) settle();
+      else {
         if (time>=tour.total-.01) time=0;
         blocked=false;
       }

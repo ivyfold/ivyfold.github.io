@@ -33,8 +33,9 @@ function mount(t, room={slug:"leafia"}) {
   let frame;
   const projector={draw:next=>{frame=next;}};
   globalThis.document=events;
-  globalThis.requestAnimationFrame=()=>1;
-  globalThis.cancelAnimationFrame=()=>{};
+  let nextFrame;
+  globalThis.requestAnimationFrame=fn=>{nextFrame=fn;return 1;};
+  globalThis.cancelAnimationFrame=()=>{nextFrame=null;};
   let clock;
   t.after(()=>{
     clock?.dispose();
@@ -43,7 +44,7 @@ function mount(t, room={slug:"leafia"}) {
     delete globalThis.cancelAnimationFrame;
   });
   clock=playback(host,projector,tour,"#ffffff",true,false);
-  return {clock,movie,events,frame:()=>frame,emit:type=>callbacks.get(type)?.({target:movie})};
+  return {clock,movie,events,tick:()=>nextFrame(100),frame:()=>frame,emit:type=>callbacks.get(type)?.({target:movie})};
 }
 
 test("pausing during assembly leaves the preview visible, without overriding an explicit seek", t=>{
@@ -90,4 +91,25 @@ test("video playback halts for a dialog, a hidden tab and a scene change", t=>{
   assert.equal(movie.paused,false);
   clock.jump(2);
   assert.equal(movie.paused,true);
+});
+
+test("return from four screens finishes the reveal without restarting a running clip", t=>{
+  const {clock,frame,movie,tick}=mount(t);
+  clock.suspend(true);
+  clock.reveal();
+  assert.equal(frame().scan,1);
+  movie.readyState=1;
+  clock.jump(1);
+  clock.reveal();
+  assert.equal(frame().index,1);
+  assert.equal(frame().scan,1);
+  clock.seek(8.4);
+  clock.pause(false);
+  clock.reveal();
+  assert.equal(frame().t,8.4);
+  assert.equal(movie.paused,true);
+  clock.suspend(false);
+  tick();
+  assert.equal(movie.paused,false);
+  assert.ok(Math.abs(movie.currentTime-1.55)<.001);
 });
