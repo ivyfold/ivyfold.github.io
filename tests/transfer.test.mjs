@@ -108,6 +108,11 @@ for(const grid of [true,false]) {
   });
 }
 
+function checkRetrace(previous,back) {
+  assert.equal(back.length,previous.length);
+  assert.ok(back.every(([x,y],i)=>Math.hypot(x-previous[i][0],y-previous[i][1])<.001));
+}
+
 function reverseFlight(sim) {
   sim.aim(true);
   let previous;
@@ -116,9 +121,7 @@ function reverseFlight(sim) {
   const next=sim.step();
   assert.notDeepEqual(previous,next);
   sim.aim(false);
-  const back=sim.step();
-  assert.equal(back.length,previous.length);
-  assert.ok(back.every(([x,y],i)=>Math.hypot(x-previous[i][0],y-previous[i][1])<.001));
+  checkRetrace(previous,sim.step());
   assert.equal(sim.finished(),0);
 }
 
@@ -408,3 +411,41 @@ test("a scrolled index returns light only from the visible parts of the list",t=
   assert.deepEqual(sim.results,[false]);
   sim.cleanup();
 });
+
+// Measure the projected sphere independently of its placement in the room.
+function sphere(points,height) {
+  const xs=points.map(([x])=>x), ys=points.map(([,y])=>y);
+  const cx=(Math.max(...xs)+Math.min(...xs))/2, cy=(Math.max(...ys)+Math.min(...ys))/2;
+  const radius=Math.max(...xs)-cx;
+  assert.ok(radius>height*.08 && radius<height*.25,"one compact, visible ball");
+  const unit=points.map(([x,y])=>[(x-cx)/radius,(y-cy)/radius]);
+  assert.ok(unit.every(([x,y])=>Math.hypot(x,y)<1.12),"all streams converge inside the same circle");
+  assert.ok(unit.some(([,y])=>Math.abs(y)>.9),"the sphere is round");
+  assert.ok(unit.some(([x,y])=>Math.hypot(x,y)<.4),"particles also cover the face");
+  return unit;
+}
+
+for(const [name,setup,forward] of [
+  ["tour to grid",mount,true],["grid to tour",mount,false],
+  ["grid to index",t=>viewer(t,"grid",7),true],["index to grid",t=>viewer(t,"grid",7),false],
+  ["app switch",t=>switchApps(t,"grid","grid",1)],
+  ["detail return",t=>switchApps(t,"detail","story",-1,{toColor:"#acfaff"})],
+]) {
+  test(name+" gathers and spins as a single sphere before rebuilding",t=>{
+    const sim=setup(t);
+    sim.aim?.(forward);
+    const count=sim.points().length;
+    const first=sim.step(840);
+    const a=sphere(first,sim.canvas.height), b=sphere(sim.step(100),sim.canvas.height);
+    assert.equal(a.length,count);
+    assert.equal(b.length,count);
+    // Cross products exclude simple expansion, contraction and translation.
+    const turning=a.filter(([x,y],i)=>Math.abs(x*b[i][1]-y*b[i][0])>.08);
+    assert.ok(turning.length>count/4,"particles travel around the centre");
+    if(sim.aim) {
+      sim.aim(!forward);
+      checkRetrace(first,sim.step(100));
+    }
+    sim.cleanup();
+  });
+}
