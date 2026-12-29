@@ -1,10 +1,14 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Local screenshots in the static export. */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, CirclePlay, LayoutGrid, Pause, Play, RotateCcw, X } from "lucide-react";
+import { flushSync } from "react-dom";
 import { asset } from "../museum/museum.js";
+import { createViewerTransfer } from "./transfer";
 import "./ShowcaseViewer.css";
+
+const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function ScreenIndex({room, screens, order, chapters, ja, titleId, select}) {
   return <section className="showcase-index">
@@ -37,7 +41,7 @@ function Preview({children}) {
   </div>;
 }
 
-function Demo({chapter, offset, screen, films, select, ja}) {
+function Demo({chapter, offset, screen, films, select, ja, closing}) {
   const player = useRef(null);
   const [status, setStatus] = useState("loading");
   const failed = status === "error";
@@ -58,6 +62,10 @@ function Demo({chapter, offset, screen, films, select, ja}) {
     };
   },[]);
 
+  useLayoutEffect(()=>{
+    if (closing) player.current?.pause();
+  },[closing]);
+
   function play(video) {
     video.play().catch(()=>{ if (video.paused) setPlaying(false); });
   }
@@ -69,7 +77,7 @@ function Demo({chapter, offset, screen, films, select, ja}) {
     video.currentTime = start;
     setTime(start);
     setStatus("ready");
-    if (!document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) play(video);
+    if (!closing && !document.hidden && !reducedMotion()) play(video);
   }
   function toggle() {
     const video = player.current;
@@ -120,8 +128,14 @@ function Demo({chapter, offset, screen, films, select, ja}) {
   </>;
 }
 
-export default function ShowcaseViewer({room, screens, chapters, lang, initial, onClose}) {
+export default function ShowcaseViewer({room, screens, chapters, lang, stageRef, light, initial, onClose}) {
   const dialog = useRef(null);
+  const body = useRef(null);
+  const canvas = useRef(null);
+  const transfer = useRef(null);
+  const [phase,setPhase] = useState(()=>initial.index && !reducedMotion() ? "opening" : "ready");
+  const moving = phase !== "ready";
+  const closing = phase === "closing";
   const touch = useRef(null);
   const titleId = useId();
   const [view, select] = useState(initial);
@@ -137,19 +151,41 @@ export default function ShowcaseViewer({room, screens, chapters, lang, initial, 
 
   useLayoutEffect(()=>{
     const element = dialog.current;
-    const previous = document.activeElement;
+    const previous = initial.trigger ?? document.activeElement;
     element.showModal();
     return ()=>{
       element.close();
       previous?.focus({preventScroll:true});
     };
-  },[]);
+  },[initial.trigger]);
   useLayoutEffect(()=>{
-    dialog.current.scrollTop = 0;
+    body.current.scrollTop = 0;
     if (!dialog.current.contains(document.activeElement)) dialog.current.querySelector("button").focus({preventScroll:true});
   },[view]);
 
+  // Keep the native modal in the top layer until the light is back in the
+  // room. A settled close measures the current scroll position or preview.
+  const finish=useEffectEvent(open=>{
+    if (open) flushSync(()=>setPhase("ready"));
+    else onClose();
+  });
+  useLayoutEffect(()=>{
+    if (!moving) return;
+    const animation=createViewerTransfer(stageRef.current,dialog.current,canvas.current,light,finish);
+    transfer.current=animation;
+    return ()=>{
+      animation.dispose();
+      transfer.current=null;
+    };
+  },[moving,stageRef,light]);
+  useLayoutEffect(()=>transfer.current?.aim(!closing),[moving,closing]);
+
+  function close() {
+    if (initial.index && !reducedMotion()) setPhase("closing");
+    else onClose();
+  }
   function move(step) {
+    if (moving) return;
     if (movie) {
       if (films.length < 2) return;
       const next = films[(films.indexOf(chapter) + step + films.length) % films.length];
@@ -172,38 +208,43 @@ export default function ShowcaseViewer({room, screens, chapters, lang, initial, 
   }
 
   return <dialog className="showcase-viewer" ref={dialog} aria-labelledby={titleId}
-    data-mode={!screen ? "index" : movie ? "movie" : "image"} onKeyDown={keys}
-    onCancel={e=>{e.preventDefault(); onClose();}} onClick={e=>{if (e.target === e.currentTarget) onClose();}}>
-    <button type="button" className="showcase-close" onClick={onClose} aria-label={ja ? "閉じる" : "Close"}><X size={22}/></button>
-    {!screen ? <ScreenIndex {...{room, screens, order, chapters, ja, titleId, select}}/> :
-      <section className="showcase-content">
-        <div className="showcase-explain" aria-live="polite" aria-atomic="true">
-          <div className="showcase-label"><img src={asset(room.entranceIcon)} alt="" width="32" height="32"/>{room.name}</div>
-          <h2 id={titleId}>{movie ? label : chapter?.gridTitle ?? label}</h2>
-          <p>{movie ? chapter.action : screen.description}{movie && !ja && <small> · Japanese demo</small>}</p>
-        </div>
-        {movie ? <Demo key={chapter.film} {...{chapter, screen, films, select, ja}} offset={view.clipTime}/> : <>
-          <div className="showcase-preview" onPointerDown={e=>{
-            if (!e.isPrimary || e.button !== 0) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            touch.current = {id:e.pointerId, x:e.clientX, y:e.clientY};
-          }} onPointerCancel={()=>{touch.current=null;}} onPointerUp={swipe}>
-            <Preview><img key={screen.src} src={screen.src} alt={screen.alt} draggable="false"/></Preview>
-          </div>
-          <div className="showcase-controls">
-            <div className="showcase-pages">
-              <button type="button" aria-label={ja ? "前の画面" : "Previous screen"} onClick={()=>move(-1)}><ArrowLeft size={19}/></button>
-              <span>{position+1} / {order.length}</span>
-              <button type="button" aria-label={ja ? "次の画面" : "Next screen"} onClick={()=>move(1)}><ArrowRight size={19}/></button>
-              <button type="button" className="showcase-link" onClick={()=>select({index:true})}>
-                <LayoutGrid size={16}/>{ja ? "画面一覧" : "All screens"}
-              </button>
+    data-collection={initial.index} data-mode={!screen ? "index" : movie ? "movie" : "image"} onKeyDown={keys}
+    onCancel={e=>{e.preventDefault(); close();}} onClick={e=>{if (e.target === e.currentTarget) close();}}>
+    <div className="showcase-shell">
+      <button type="button" className="showcase-close" onClick={close} aria-label={ja ? "閉じる" : "Close"}><X size={22}/></button>
+      <div className="showcase-body" ref={body} inert={moving}>
+        {!screen ? <ScreenIndex {...{room, screens, order, chapters, ja, titleId, select}}/> :
+          <section className="showcase-content">
+            <div className="showcase-explain" aria-live="polite" aria-atomic="true">
+              <div className="showcase-label"><img src={asset(room.entranceIcon)} alt="" width="32" height="32"/>{room.name}</div>
+              <h2 id={titleId}>{movie ? label : chapter?.gridTitle ?? label}</h2>
+              <p>{movie ? chapter.action : screen.description}{movie && !ja && <small> · Japanese demo</small>}</p>
             </div>
-            {chapter?.film && <button type="button" className="showcase-link" onClick={()=>select({screen:view.screen,clipTime:0})}>
-              <CirclePlay size={19}/>{ja ? "実演動画を見る" : "Watch demo"}{chapter.gridTitle && " · "+chapter.title}
-            </button>}
-          </div>
-        </>}
-      </section>}
+            {movie ? <Demo key={chapter.film} {...{chapter, screen, films, select, ja}} offset={view.clipTime} closing={closing}/> : <>
+              <div className="showcase-preview" onPointerDown={e=>{
+                if (!e.isPrimary || e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                touch.current = {id:e.pointerId, x:e.clientX, y:e.clientY};
+              }} onPointerCancel={()=>{touch.current=null;}} onPointerUp={swipe}>
+                <Preview><img key={screen.src} src={screen.src} alt={screen.alt} draggable="false"/></Preview>
+              </div>
+              <div className="showcase-controls">
+                <div className="showcase-pages">
+                  <button type="button" aria-label={ja ? "前の画面" : "Previous screen"} onClick={()=>move(-1)}><ArrowLeft size={19}/></button>
+                  <span>{position+1} / {order.length}</span>
+                  <button type="button" aria-label={ja ? "次の画面" : "Next screen"} onClick={()=>move(1)}><ArrowRight size={19}/></button>
+                  <button type="button" className="showcase-link" onClick={()=>select({index:true})}>
+                    <LayoutGrid size={16}/>{ja ? "画面一覧" : "All screens"}
+                  </button>
+                </div>
+                {chapter?.film && <button type="button" className="showcase-link" onClick={()=>select({screen:view.screen,clipTime:0})}>
+                  <CirclePlay size={19}/>{ja ? "実演動画を見る" : "Watch demo"}{chapter.gridTitle && " · "+chapter.title}
+                </button>}
+              </div>
+            </>}
+          </section>}
+      </div>
+    </div>
+    {moving && <canvas className="projection-transfer" ref={canvas} aria-hidden="true"/>}
   </dialog>;
 }

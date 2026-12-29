@@ -331,6 +331,8 @@
 .projection-actions #playStory svg {width:16px}
 .signal-root[lang=en] #subtitle {letter-spacing:.018em}
 
+/* The gallery owns the projection until its light returns to the room. */
+#story[inert],#gallery[inert] {--wipe:inset(100% 0 0);--labels:0;--beam:0}
 /* Clip the real screens at the same moving frontier as the particle field. */
 .projection-transfer {
   position:absolute;inset:0;width:100%;height:100%;z-index:2;

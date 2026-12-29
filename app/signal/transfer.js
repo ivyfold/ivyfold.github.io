@@ -26,8 +26,11 @@ export function lightPaths(hero, targets, origins) {
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     return seed/4294967296;
   }
-  const count=Math.min(2250,Math.max(850,Math.round(hero.h*4.4)));
-  const stacked=targets[2].y>targets[0].y+targets[0].h*.5;
+  // Keep the same overall particle budget for a four-phone layout or a
+  // longer list of thumbnails.
+  const budget=Math.min(9000,Math.max(3400,Math.round(hero.h*17.6)));
+  const count=Math.round(budget/targets.length);
+  const stacked=targets.length>=3 && targets[2].y>targets[0].y+targets[0].h*.5;
   const paths=[];
   targets.forEach((box,i)=>{
     const origin=origins?.[i] ?? hero;
@@ -43,10 +46,10 @@ export function lightPaths(hero, targets, origins) {
       const scatter=hero.h*(.014+.15*random()**4);
       const phase=random()*tau;
       paths.push({
-        origin,box, u,v,x,y,edge,phase, arm:i*tau/4,
+        origin,box, u,v,x,y,edge,phase, arm:i*tau/targets.length,
         // Peel away from top to bottom and assemble from the bases up.
         start:.075+.19*(v+.5)+.16*random(),
-        end:.54+.15*(.5-y)+.14*random()+.018*i,
+        end:.54+.15*(.5-y)+.14*random()+.054*i/Math.max(1,targets.length-1),
         bendX:bendX+Math.cos(phase)*scatter,
         bendY:bendY+Math.sin(phase)*scatter,
         energy:random(), trail:j%12===0,
@@ -83,6 +86,8 @@ function drawLight(ctx, lamp, paths, hero, t, color, direction=0) {
   const arrival=ramp(t,handoff,.68);
   const strength=ramp(t,0,.085)*(1-ramp(t,.89,1));
   const size=Math.max(1,hero.h/450);
+  // A full-size glow would wash out the miniature phone bezels.
+  const miniature=mix(size,.63,ramp(t,.52,.76));
   ctx.beginPath();
   for (const p of paths) {
     const {origin,box}=p;
@@ -110,7 +115,7 @@ function drawLight(ctx, lamp, paths, hero, t, color, direction=0) {
     const pulse=.78+.22*Math.sin(p.phase+15*t);
     const atRest=p.edge ? mix(.34,.95,f) : mix(.18,.55,f);
     ctx.globalAlpha=strength*pulse*(.35+.65*p.energy)*mix(atRest,.89,arc);
-    const r=size*(1.6+p.energy*1.65+arc*1.3+(p.energy>.985?3:0));
+    const r=(box.h<100 ? miniature : size)*(1.6+p.energy*1.65+arc*1.3+(p.energy>.985?3:0));
     ctx.drawImage(lamp,x-r,y-r,r*2,r*2);
     if (p.trail && arc>0) {
       // Tangent of the curved path. These short streaks stay continuous
@@ -192,48 +197,94 @@ function surface(canvas,finish) {
   };
 }
 
-export function createTransfer(story, canvas, color, finish) {
-  const gallery=story.parentElement.querySelector("#gallery");
-  const hero=story.querySelector("#hero");
-  const phones=[...gallery.querySelectorAll(".signal-phone")];
-  const entries=phones.map(phone=>phone.closest(".entry"));
-  const {ctx,bounds,clear,release,preference,area}=surface(canvas,finish);
-  const source=bounds(story.querySelector("#chassis"));
-  const boxes=phones.map(bounds);
+function storyPhone(story,bounds) {
+  return {phone:story.querySelector("#hero"),group:story,box:bounds(story.querySelector("#chassis"))};
+}
+
+export function createTransfer(story,canvas,color,finish) {
+  return connectPhones(story.parentElement,canvas,color,finish,story,null);
+}
+
+function viewerPhones(dialog,bounds) {
+  const list=dialog.querySelector(".showcase-index ul");
+  const clip=list && bounds(list);
+  const phones=[];
+  for (const phone of dialog.querySelectorAll(".showcase-row img, .showcase-device")) {
+    const box=bounds(phone);
+    // Measure again on close. A short viewport may show only part of a row.
+    if (clip) {
+      const top=Math.max(clip.y-clip.h/2,box.y-box.h/2);
+      const bottom=Math.min(clip.y+clip.h/2,box.y+box.h/2);
+      if (bottom<=top) continue;
+      box.y=(top+bottom)/2;
+      box.h=bottom-top;
+    }
+    phones.push({phone,box});
+  }
+  return phones;
+}
+
+export function createViewerTransfer(stage,dialog,canvas,color,finish) {
+  return connectPhones(stage,canvas,color,finish,null,dialog);
+}
+
+// Both layouts exist at the same time. Reversing the clock carries each
+// particle back to its original position, including during an early close.
+function connectPhones(stage,canvas,color,finish,story,dialog) {
+  let position, destination, request, last, finished=false;
+  function complete() {
+    if (finished) return;
+    finished=true;
+    cancelAnimationFrame(request);
+    finish(!!destination);
+  }
+  const {ctx,bounds,clear,release,preference,area}=surface(canvas,complete);
+  const from=story ? [storyPhone(story,bounds)] : projections(stage,bounds);
+  const to=dialog ? viewerPhones(dialog,bounds) : projections(stage,bounds);
+  const source=from[0].box;
   const lamp=ctx && sprite(color);
-  const paths=ctx && lightPaths(source,boxes);
-  let position, destination, request, last;
+  // The first four list items follow tour order. Additional streams split
+  // from those phones, or all converge on a single enlarged preview.
+  const streams=to.length ? Math.max(4,to.length) : 0;
+  const targets=Array.from({length:streams},(_,i)=>to[i%to.length].box);
+  const origins=dialog ? targets.map((_,i)=>from[i%from.length].box) : null;
+  const paths=lamp && to.length && lightPaths(source,targets,origins);
 
   function draw(t) {
     clear();
-    story.style.setProperty("--labels",1-ramp(t,0,.17));
-    story.style.setProperty("--beam",1-ramp(t,.04,.37));
-    reveal(ctx,hero,source,ramp(t,.04,.275),color);
-    for (let i=0;i<phones.length;i++) {
-      const delay=i*.018;
-      const phone=phones[i];
-      reveal(ctx,phone,boxes[i],1-ramp(t,.71+delay,.94+delay),color);
-      const entry=entries[i];
-      entry.style.setProperty("--beam",ramp(t,.51+delay,.76+delay));
-      entry.style.setProperty("--labels",ramp(t,.78+delay,.94+delay));
+    for (const {phone,group,box} of from) {
+      group.style.setProperty("--labels",1-ramp(t,0,.17));
+      group.style.setProperty("--beam",1-ramp(t,.04,.37));
+      reveal(ctx,phone,box,ramp(t,.04,.275),color);
     }
-    drawLight(ctx,lamp,paths,source,t,color);
+    if (dialog) {
+      dialog.style.setProperty("--veil",ramp(t,.22,.62));
+      dialog.style.setProperty("--panel",ramp(t,.4,.73));
+      dialog.style.setProperty("--captions",ramp(t,.67,.91));
+    }
+    for (const [i,{phone,box,group}] of to.entries()) {
+      const delay=.054*i/Math.max(1,to.length-1);
+      reveal(ctx,phone,box,1-ramp(t,.71+delay,.94+delay),color);
+      group?.style.setProperty("--beam",ramp(t,.51+delay,.76+delay));
+      group?.style.setProperty("--labels",ramp(t,.78+delay,.94+delay));
+    }
+    drawLight(ctx,lamp,paths,source,t,color,dialog ? 1 : 0);
   }
   function tick(now) {
     const delta=Math.max(0,now-last)/duration;
     last=now;
     position=clamp(position+(destination ? delta : -delta));
     draw(position);
-    if (position===destination) finish();
+    if (position===destination) complete();
     else request=requestAnimationFrame(tick);
   }
 
   return {
-    aim(grid) {
-      destination=Number(grid);
-      if (position!==undefined) return;
-      if (!lamp || preference.matches || !area.width || !source.h) {
-        request=requestAnimationFrame(finish);
+    aim(forward) {
+      destination=Number(forward);
+      if (position!==undefined || request) return;
+      if (!paths || preference.matches || !area.width || !source.h) {
+        request=requestAnimationFrame(complete);
         return;
       }
       position=1-destination;
@@ -244,15 +295,12 @@ export function createTransfer(story, canvas, color, finish) {
     dispose() {
       cancelAnimationFrame(request);
       release();
-      story.style.removeProperty("--labels");
-      story.style.removeProperty("--beam");
-      hero.style.removeProperty("--wipe");
-      for (const [i,phone] of phones.entries()) {
+      for (const {phone,group} of [...from,...to]) {
         phone.style.removeProperty("--wipe");
-        const entry=entries[i];
-        entry.style.removeProperty("--beam");
-        entry.style.removeProperty("--labels");
+        group?.style.removeProperty("--beam");
+        group?.style.removeProperty("--labels");
       }
+      for (const key of ["--veil","--panel","--captions"]) dialog?.style.removeProperty(key);
     },
   };
 }
@@ -265,7 +313,7 @@ function projections(stage,bounds) {
     phone, group:phone.closest(".entry"), box:bounds(phone),
   }));
   const story=stage.querySelector("#story");
-  if (story) return [{phone:story.querySelector("#hero"),group:story,box:bounds(story.querySelector("#chassis"))}];
+  if (story) return [storyPhone(story,bounds)];
   const group=stage.querySelector(".signal-device");
   const phone=group.querySelector(".signal-phone");
   return [{phone,group,box:bounds(phone)}];

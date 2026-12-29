@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lightPaths, createTransfer, createAppTransfer } from "../app/signal/transfer.js";
+import { lightPaths, createTransfer, createAppTransfer, createViewerTransfer } from "../app/signal/transfer.js";
 
 const hero={x:400,y:320,w:160,h:340};
 const targets=columns=>Array.from({length:4},(_,i)=>({
@@ -30,7 +30,7 @@ function checkPoints(points, destinations) {
   for(const box of destinations) assert.ok(points.some(p=>inside(p,box)));
 }
 
-// The same virtual frame clock, canvas and viewport offset drive both transitions.
+// The same virtual frame clock, canvas and viewport offset drive all transitions.
 function stage(t,reduced=false) {
   let now=0, request=0, finishes=0, trails=0, points=[];
   const frames=new Map(), preference=new EventTarget();
@@ -108,8 +108,7 @@ for(const grid of [true,false]) {
   });
 }
 
-test("changing direction mid-flight retraces the same points and disposal cancels the pending frame",t=>{
-  const sim=mount(t);
+function reverseFlight(sim) {
   sim.aim(true);
   let previous;
   do {previous=sim.step();} while(!sim.flying() && !sim.finished());
@@ -121,6 +120,11 @@ test("changing direction mid-flight retraces the same points and disposal cancel
   assert.equal(back.length,previous.length);
   assert.ok(back.every(([x,y],i)=>Math.hypot(x-previous[i][0],y-previous[i][1])<.001));
   assert.equal(sim.finished(),0);
+}
+
+test("changing direction mid-flight retraces the same points and disposal cancels the pending frame",t=>{
+  const sim=mount(t);
+  reverseFlight(sim);
   sim.cleanup();
 });
 
@@ -326,4 +330,81 @@ test("switching to taller details refits the canvas before measuring the phone w
   // The enlarged canvas starts 40px higher, so the local landing point moves down.
   checkPoints(sim.points(),detail.boxes.map(box=>({...box,y:box.y+40})));
   sim.cleanup(motion,[...story.elements,...detail.elements]);
+});
+
+function viewer(t,kind,count,clip) {
+  const sim=stage(t), source=room(sim.node,kind,false);
+  const host={querySelector:s=>s===source.selector ? source.host : null};
+  const boxes=count===1 ? [{...hero,x:550}] :
+    Array.from({length:count},(_,i)=>({x:440,y:70+i*82,w:30,h:65}));
+  const screens=boxes.map(sim.node), dialog=sim.node(), results=[];
+  dialog.querySelector=s=>s===".showcase-index ul" && clip ? sim.node(clip) : null;
+  dialog.querySelectorAll=s=>s===".showcase-row img, .showcase-device" ? screens : [];
+  const motion=createViewerTransfer(host,dialog,sim.canvas,"#acfaff",open=>{
+    results.push(open);
+    sim.finish();
+  });
+  function check(open) {
+    for(const key of ["--veil","--panel","--captions"]) assert.equal(dialog.style[key],Number(open));
+    checkPoints(sim.points(),open ? boxes : source.boxes);
+    for (const screen of source.screens) assert.match(screen.style["--wipe"],open ? hidden : visible);
+    for (const screen of screens) assert.match(screen.style["--wipe"],open ? visible : hidden);
+  }
+  return {...sim,aim:motion.aim,check,results,cleanup:()=>sim.cleanup(motion,[dialog,...screens,...source.elements])};
+}
+
+for (const [kind,count] of [["story",5],["detail",6],["story",7],["grid",7],["grid",1],["detail",1]]) {
+  for (const open of [true,false]) {
+    test(kind+" and the "+count+"-screen viewer: "+(open ? "open" : "close")+" lands on every destination",t=>{
+      const sim=viewer(t,kind,count);
+      sim.aim(open);
+      sim.check(!open);
+      assert.deepEqual(sim.results,[]);
+      sim.step(Number.MAX_SAFE_INTEGER);
+      sim.check(open);
+      assert.deepEqual(sim.results,[open]);
+      sim.cleanup();
+    });
+  }
+}
+
+test("reversing the viewer mid-flight retraces the light and finishes only the requested direction",t=>{
+  const sim=viewer(t,"grid",7);
+  reverseFlight(sim);
+  sim.step(Number.MAX_SAFE_INTEGER);
+  sim.check(false);
+  assert.deepEqual(sim.results,[false]);
+  sim.cleanup();
+});
+
+test("disposing an opening viewer cancels its frame and removes all staged styles",t=>{
+  const sim=viewer(t,"grid",1);
+  sim.aim(true);
+  sim.step();
+  sim.cleanup();
+  assert.deepEqual(sim.results,[]);
+});
+
+test("viewer resize settles the current direction",t=>{
+  const sim=viewer(t,"story",6);
+  sim.aim(false);
+  sim.step();
+  window.dispatchEvent(new Event("resize"));
+  assert.deepEqual(sim.results,[]);
+  sim.aim(true);
+  sim.resize();
+  window.dispatchEvent(new Event("resize"));
+  assert.deepEqual(sim.results,[true]);
+  sim.cleanup();
+});
+
+test("a scrolled index returns light only from the visible parts of the list",t=>{
+  const sim=viewer(t,"grid",7,{x:440,y:315,w:220,h:200});
+  sim.aim(false);
+  const rows=sim.points().map(([,y])=>y);
+  assert.ok(Math.min(...rows)>=215 && Math.max(...rows)<=415);
+  for(const center of [234,316,398]) assert.ok(rows.some(y=>Math.abs(y-center)<20));
+  sim.step(Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(sim.results,[false]);
+  sim.cleanup();
 });
