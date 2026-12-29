@@ -25,12 +25,11 @@ function ScreenGrid({chapters, screens, open, ja, moving}) {
   </div>;
 }
 
-export default function Showcase({room, theme, screens, tour, lang, grid, toggleGrid, paused, setPaused, open, details, suspended, switching}) {
+export default function Showcase({room, theme, screens, tour, lang, grid, toggleGrid, paused, setPaused, open, details, suspended, switching, bookmark, transferRef}) {
   const host=useRef(null);
   const projector=useRef(null);
   const clock=useRef(null);
   const canvas=useRef(null);
-  const transfer=useRef(null);
   const [movingTour,setMovingTour]=useState(null);
   if (switching && movingTour) setMovingTour(null);
   const moving=movingTour===tour && !switching;
@@ -48,24 +47,34 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
   // App switches start a new tour but retain the user's playback preference.
   const startPaused=useEffectEvent(()=>paused || switching);
   useLayoutEffect(()=>{
-    clock.current=playback(host.current,projector.current,tour,theme.light,ja,startPaused());
-    return ()=>clock.current.dispose();
-  },[tour,theme,ja]);
+    // Details unmount the player. Restore its position only on the same tour.
+    const resume=bookmark.current?.tour===tour ? bookmark.current.time : undefined;
+    const player=playback(host.current,projector.current,tour,theme.light,ja,startPaused(),resume);
+    clock.current=player;
+    return ()=>{
+      bookmark.current={tour,time:player.position()};
+      player.dispose();
+    };
+  },[tour,theme,ja,bookmark]);
   useLayoutEffect(()=>clock.current.suspend(suspended || grid || moving || switching),[suspended,grid,moving,switching,tour]);
   useLayoutEffect(()=>clock.current.pause(paused),[paused,tour]);
 
   // Keep both real layouts mounted while the particles travel. Another click
   // reverses the same flight without remounting the canvas or the recording.
+  const finishLayout=useEffectEvent(()=>{
+    setMovingTour(null);
+    if (transferRef.current?.requestDetails && !suspended) details();
+  });
   useLayoutEffect(()=>{
     if (!moving) return;
-    const animation=createTransfer(host.current,canvas.current,theme.light,()=>setMovingTour(null));
-    transfer.current=animation;
+    const animation=createTransfer(host.current,canvas.current,theme.light,finishLayout);
+    transferRef.current=animation;
     return ()=>{
       animation.dispose();
-      transfer.current=null;
+      transferRef.current=null;
     };
-  },[moving,theme.light]);
-  useLayoutEffect(()=>transfer.current?.aim(grid),[moving,grid]);
+  },[moving,theme.light,transferRef]);
+  useLayoutEffect(()=>transferRef.current?.aim(grid),[moving,grid,transferRef]);
 
   function switchLayout() {
     if (!moving && !matchMedia("(prefers-reduced-motion: reduce)").matches) {

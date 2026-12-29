@@ -2,7 +2,7 @@
 // Update only the moving elements so the rest of the room is not re-rendered.
 export const timeLabel = t => "0:" + String(Math.floor(t)).padStart(2,"0");
 
-export function playback(host, projector, tour, light, ja, initiallyPaused) {
+export function playback(host, projector, tour, light, ja, initiallyPaused, resumeTime) {
   const find = id => host.querySelector("#"+id);
   const hero=find("hero"), chassis=find("chassis"), portrait=find("frames");
   const touch=find("touch"), seek=find("playhead"), subtitle=find("subtitle");
@@ -10,7 +10,7 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
   const pages=[...portrait.children];
   let paused=initiallyPaused, suspended=false, previous=0, request=0;
   const entry=i=>tour.starts[i]+(i===0 ? 2.42 : .87);
-  let time=paused?entry(0):0, frame, video, index=-1, blocked=false;
+  let time=resumeTime ?? (paused?entry(0):0), frame, video, index=-1, blocked=false;
   const live=()=>!paused && !suspended && !document.hidden;
 
   function alignVideo() {
@@ -106,8 +106,8 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
   }
   // A grid opened during the initial projection or between scenes should
   // come back to a readable phone, with no second assembly animation.
-  function settle() {
-    if (frame.scan===1) return;
+  function settle({scan,index}=frame) {
+    if (scan===1) return;
     const exit=index===tour.chapters.length-1 ? tour.total-1.1 : tour.starts[index+1]-.48;
     time=Math.max(entry(index),Math.min(time,exit));
   }
@@ -116,9 +116,11 @@ export function playback(host, projector, tour, light, ja, initiallyPaused) {
   host.addEventListener("loadedmetadata",mediaReady,true);
   host.addEventListener("seeked",mediaReady,true);
   document.addEventListener("visibilitychange",wake);
+  if (resumeTime!=null) settle(tour.frame(time));
   draw();
   wake();
   return {
+    position:()=>time,
     reveal() { settle(); draw(); },
     current:()=>({screen:frame.part.screen,clipTime:frame.clipTime}),
     jump(i) {

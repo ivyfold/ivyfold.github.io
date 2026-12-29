@@ -5,7 +5,7 @@ import { createTour } from "../app/signal/tour.js";
 
 // Mimic only the browser events the clock subscribes to. No actual timer runs
 // while a user is scrubbing a paused video.
-function mount(t, room={slug:"leafia"}) {
+function mount(t, room={slug:"leafia"}, resumeTime) {
   const events = new EventTarget();
   const callbacks = new Map();
   class Element {
@@ -43,7 +43,7 @@ function mount(t, room={slug:"leafia"}) {
     delete globalThis.requestAnimationFrame;
     delete globalThis.cancelAnimationFrame;
   });
-  clock=playback(host,projector,tour,"#ffffff",true,false);
+  clock=playback(host,projector,tour,"#ffffff",true,resumeTime!=null,resumeTime);
   return {clock,movie,events,tick:()=>nextFrame(100),frame:()=>frame,emit:type=>callbacks.get(type)?.({target:movie})};
 }
 
@@ -112,4 +112,23 @@ test("return from four screens finishes the reveal without restarting a running 
   tick();
   assert.equal(movie.paused,false);
   assert.ok(Math.abs(movie.currentTime-1.55)<.001);
+});
+
+test("returning from app details resumes the previous chapter and video offset",t=>{
+  const {clock,frame,movie,emit}=mount(t,undefined,8.4);
+  assert.equal(frame().t,8.4);
+  assert.equal(frame().index,1);
+  movie.readyState=1;
+  emit("loadedmetadata");
+  assert.equal(movie.paused,true);
+  assert.ok(Math.abs(movie.currentTime-1.55)<.001);
+  clock.pause(false);
+  assert.equal(movie.paused,false);
+  assert.equal(clock.position(),8.4);
+});
+
+test("a visit to details during a reveal returns to an assembled phone",t=>{
+  const {frame}=mount(t,undefined,.2);
+  assert.equal(frame().scan,1);
+  assert.equal(frame().index,0);
 });

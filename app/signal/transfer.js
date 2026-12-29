@@ -150,10 +150,18 @@ function reveal(ctx, element, box, cut, color) {
 
 function surface(canvas,finish) {
   const ctx=canvas.getContext("2d");
-  const area=canvas.getBoundingClientRect();
-  const scale=Math.min(window.devicePixelRatio || 1,2,2200/area.width);
-  canvas.width=Math.round(area.width*scale);
-  canvas.height=Math.round(area.height*scale);
+  // The tour uses the small viewport and details use the dynamic viewport.
+  // On mobile these heights can differ even without a window resize.
+  let area, scale;
+  function fit() {
+    const next=canvas.getBoundingClientRect();
+    if (area && next.width===area.width && next.height===area.height) return;
+    area=next;
+    scale=Math.min(window.devicePixelRatio || 1,2,2200/area.width);
+    canvas.width=Math.round(area.width*scale);
+    canvas.height=Math.round(area.height*scale);
+  }
+  fit();
   const bounds=node=>{
     const b=node.getBoundingClientRect();
     return {x:b.left-area.left+b.width/2,y:b.top-area.top+b.height/2,w:b.width,h:b.height};
@@ -169,7 +177,7 @@ function surface(canvas,finish) {
   document.addEventListener("visibilitychange",finish);
   preference.addEventListener("change",finish);
   return {
-    ctx,bounds,area,preference,
+    ctx,bounds,area,preference,fit,
     clear() {
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.clearRect(0,0,area.width,area.height);
@@ -282,7 +290,9 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
     if (!swapped || redirect) swap();
     finish();
   }
-  const {ctx,bounds,clear,release,preference,area}=surface(canvas,complete);
+  const {ctx,bounds,clear,release,preference,area,fit}=surface(canvas,complete);
+  const copyPanel=()=>stage.querySelector("[data-crossing=true] > :is(.projection-product,.signal-detail)");
+  let copy=copyPanel();
   let phones=projections(stage,bounds);
   const source=phones[0].box;
   const origins=Array.from({length:4},(_,i)=>phones[i%phones.length].box);
@@ -292,6 +302,7 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
   let color=fromColor;
 
   function reset() {
+    copy?.style.removeProperty("opacity");
     for (const {phone,group} of phones) {
       phone.style.removeProperty("--wipe");
       group.style.removeProperty("--beam");
@@ -299,6 +310,8 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
     }
   }
   function paintScreens(t,color) {
+    // Keep text clear of the travelling light, particularly on portrait grids.
+    copy?.style.setProperty("opacity",swapped ? ramp(t,.57,.8) : 1-ramp(t,.05,.28),"important");
     for (const [i,{phone,group,box}] of phones.entries()) {
       const delay=i*.014;
       const cut=swapped ? 1-ramp(t-delay,.67,.93) : ramp(t,.025,.28);
@@ -307,12 +320,15 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
       group.style.setProperty("--labels",swapped ? ramp(t-delay,.71,.92) : 1-ramp(t,0,.19));
     }
   }
-  function changeApp() {
+  function changeProjection() {
     // Hide the source even when a slow frame crossed the hand-off point.
     paintScreens(handoff,fromColor);
     swap();
     swapped=true;
     reset();
+    fit();
+    clear();
+    copy=copyPanel();
     phones=projections(stage,bounds);
     // Exchange light with the neighbouring phone. On a 2x2 grid follow
     // the perimeter rather than traversing the diagonal.
@@ -335,11 +351,11 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
       if (position===handoff) {
         toColor=redirect;
         redirect=null;
-        changeApp();
+        changeProjection();
       }
     } else {
       position=clamp(position+dt);
-      if (!swapped && position>=handoff) changeApp();
+      if (!swapped && position>=handoff) changeProjection();
     }
     const next=blendLight(fromColor,toColor,ramp(position,handoff,.72));
     if (color!==next) {
@@ -358,7 +374,7 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
   }
   return {
     redirect(color) {
-      if (swapped) redirect=color===toColor ? null : color;
+      if (swapped) redirect=color;
       else toColor=color;
     },
     dispose() {

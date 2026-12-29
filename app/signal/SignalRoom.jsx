@@ -58,10 +58,13 @@ function AppMenu({rooms, current, lang, copy, languagePath, choose, close}) {
 }
 
 function Phone({room, inspect, label, shot, magnify, switching}) {
+  // A phone assembled by the transfer is already in its final pose. Only
+  // direct detail loads need the standalone entrance animation.
+  const [intro]=useState(!switching);
   return (
     <div className="signal-device" inert={switching}>
       <div className="signal-emitter" aria-hidden="true"><i/><i/><i/><i/></div>
-      <button type="button" className="signal-phone" onClick={inspect} aria-label={room.name+" · "+label}
+      <button type="button" className="signal-phone" style={intro ? undefined : {animation:"none"}} onClick={inspect} aria-label={room.name+" · "+label}
         aria-haspopup={magnify?"dialog":undefined}>
         <span className="signal-glass">
           {room.phone ? (
@@ -98,7 +101,10 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   const [flight,setFlight]=useState(null);
   const canvas=useRef(null);
   const transfer=useRef(null);
+  const layoutTransfer=useRef(null);
   const active=flight?.target.selected ?? selected;
+  const activeView=flight ? flight.target.view : view;
+  const bookmark=useRef(null);
   const switching=!!flight;
   const [frame,setFrame]=useState(0);
   const [feature,setFeature]=useState(0);
@@ -123,7 +129,7 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   const ignoreClick=useRef(false);
   const headingRef=useRef(null);
   const readRef=useRef(null);
-  const lastView=useRef(view);
+  const focusAfterMove=useRef(false);
   const room=rooms[selected];
   const { product, pendingSummary }=profiles[room.id];
   const screens=useMemo(()=>detailScreens(room,product,language),[room,product,language]);
@@ -143,14 +149,19 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
 
   // Enter the detail once. Switching sections updates that history entry so
   // Back always leaves the detail, irrespective of how many screens were seen.
+  function openDetails() {
+    // Let an ongoing tour/grid transfer land before taking its measurements.
+    if (layoutTransfer.current) layoutTransfer.current.requestDetails=true;
+    else show("overview");
+  }
   function show(section) {
     const next=product ? section : "overview";
     const path=roomPath(language,room.slug,next);
     if(!view) history.pushState({fromSignal:room.slug},"",path);
     else history.replaceState({fromSignal:history.state?.fromSignal},"",path);
-    setLocation({selected,view:next});
+    navigate({selected,view:next});
   }
-  function selectApp(target) {
+  function applyLocation(target) {
     setLocation(target);
     if (target.selected!==selected) {
       setFrame(0);
@@ -158,14 +169,14 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     }
   }
   function closeDetails() {
-    setFlight(null);
+    if (!activeView) return;
     const slug=rooms[active].slug;
     if(history.state?.fromSignal===slug) {
       history.back();
       return;
     }
     history.replaceState(null,"",roomPath(language,slug,null));
-    selectApp({selected:active,view:null});
+    navigate({selected:active,view:null});
   }
   function inspectPhone() {
     if(view==="screens") return zoom();
@@ -184,24 +195,33 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     const i=(index+rooms.length)%rooms.length;
     setOverlay(null);
     if (flight && i===active) return;
-    const target={selected:i,view:view ? "overview" : null};
+    const target={selected:i,view:activeView ? "overview" : null};
     const fromSignal=history.state?.fromSignal;
     history.replaceState(fromSignal && fromSignal===rooms[i].slug ? {fromSignal} : null,"",roomPath(language,rooms[i].slug,target.view));
     setSequence(v=>v+1);
-    if ((switching || i!==selected) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const distance=(i-active+rooms.length)%rooms.length;
-      setFlight({target,direction:distance<=rooms.length/2 ? 1 : -1});
-    } else {
-      setFlight(null);
-      selectApp(target);
-    }
+    navigate(target);
   }
-  const swapApp=useEffectEvent(()=>{
+  function navigate(target) {
+    const {selected:i,view:section}=target;
+    // Browsers can fire both popstate and hashchange for a single Back.
+    if (i===active && section===activeView) return;
+    const crossing=!!section!==!!activeView;
+    if (crossing) focusAfterMove.current=true;
+    if ((!switching && !crossing && i===selected) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setFlight(null);
+      applyLocation(target);
+      return;
+    }
+    const distance=(i-active+rooms.length)%rooms.length;
+    const forward=crossing ? !!section : distance<=rooms.length/2;
+    setFlight({target,direction:forward ? 1 : -1,crossing:crossing || flight?.crossing});
+  }
+  const swap=useEffectEvent(()=>{
     // The new DOM must be ready to measure before painting this frame.
-    flushSync(()=>selectApp(flight.target));
+    flushSync(()=>applyLocation(flight.target));
   });
   const launch=useEffectEvent(()=>createAppTransfer(canvas.current,theme.light,nextTheme.light,
-    flight.direction,swapApp,()=>setFlight(null)));
+    flight.direction,swap,()=>setFlight(null)));
   useLayoutEffect(()=>{
     if (!switching) return;
     const animation=launch();
@@ -211,17 +231,21 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
       transfer.current=null;
     };
   },[switching]);
-  useLayoutEffect(()=>transfer.current?.redirect(nextTheme.light),[nextTheme.light]);
-  useEffect(()=>{
-    const follow=()=>{
-      const next=readRoomLocation(rooms,location);
-      setFlight(null);
-      setLocation(next);
-      setFrame(0);
-      setFeature(0);
+  // A change of view can move every phone without changing the light color.
+  useLayoutEffect(()=>transfer.current?.redirect(nextTheme.light),[flight,nextTheme.light]);
+  const followHistory=useEffectEvent(initial=>{
+    const target=readRoomLocation(rooms,location);
+    if (target.selected===active && target.view===activeView) return;
+    // Restore a direct URL without replaying a transition from the default app.
+    if (initial) applyLocation(target);
+    else {
       setOverlay(null);
-    };
-    follow();
+      navigate(target);
+    }
+  });
+  useEffect(()=>{
+    if (location.hash) queueMicrotask(()=>followHistory(true));
+    const follow=()=>followHistory(false);
     window.addEventListener("popstate",follow);
     window.addEventListener("hashchange",follow);
     return ()=>{
@@ -230,9 +254,11 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     };
   },[rooms]);
   useEffect(()=>{
-    if(!lastView.current && view) headingRef.current?.focus({preventScroll:true});
-    if(lastView.current && !view) readRef.current?.focus({preventScroll:true});
-    lastView.current=view;
+    if (switching || overlay || !focusAfterMove.current) return;
+    focusAfterMove.current=false;
+    (view ? headingRef : readRef).current?.focus({preventScroll:true});
+  },[view,switching,overlay]);
+  useEffect(()=>{
     document.title=view ? room.name+" — "+(product?.tagline ?? room.previewStatus)
       : "ivy develop | "+(ja?"iPhoneアプリの作品集":"A collection of iPhone apps");
   },[view,room,product,ja]);
@@ -240,7 +266,7 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     if(overlay) return;
     const keys=e=>{
       if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target.tagName==="INPUT") return;
-      if(e.key==="Escape" && view) {
+      if(e.key==="Escape" && activeView) {
         e.preventDefault();
         closeDetails();
       }
@@ -279,7 +305,7 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     <div className="signal-root" lang={language} data-room={room.slug} data-view={view ?? "home"}
       data-mode={view?"detail":grid?"grid":"story"} data-paused={paused}
       style={{"--signal-accent":nextTheme.accent,"--signal-light":nextTheme.light,"--room-hue":nextTheme.hue+"deg"}}>
-      <section className="signal-stage" aria-label={copy.title} onPointerDown={down} onPointerUp={up}
+      <section className="signal-stage" data-crossing={flight?.crossing} aria-label={copy.title} onPointerDown={down} onPointerUp={up}
         onPointerCancel={()=>{touch.current=null;}}
         onClickCapture={e=>{if(ignoreClick.current && e.detail) {e.preventDefault();e.stopPropagation();ignoreClick.current=false;}}}>
         <div className="signal-room" aria-hidden="true"/>
@@ -289,12 +315,12 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
         <Particles slug={rooms[active].slug} tint={nextTheme.light} sequence={sequence} paused={!!overlay} still={paused}/>
         <div className="signal-pass" key={sequence} aria-hidden="true"/>
         <header className="signal-header">
-          <button type="button" className="signal-brand" onClick={()=>view ? closeDetails() : choose(0)} aria-label={"ivy develop · "+copy.title}>ivy develop</button>
+          <button type="button" className="signal-brand" onClick={()=>activeView ? closeDetails() : choose(0)} aria-label={"ivy develop · "+copy.title}>ivy develop</button>
           {view && <button type="button" className="signal-back" onClick={closeDetails}>
             <ArrowLeft aria-hidden="true" size={19}/>{ja?"戻る":"Back"}
           </button>}
           {!view && <div className="projection-links" inert={switching}>
-            <button type="button" ref={readRef} onClick={()=>show("overview")}>
+            <button type="button" ref={readRef} onClick={openDetails}>
               {ja?"詳しく見る":"Details"}<ArrowUpRight aria-hidden="true"/>
             </button>
             {gallery.length>0 && <button type="button" aria-haspopup="dialog" onClick={()=>setOverlay({index:true})}>
@@ -309,8 +335,8 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
             setFeature,openGuide,zoom,headingRef,switching}} lang={language}/>
           <Phone switching={switching} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
             label={view==="screens" ? (ja?"拡大する":"Enlarge") : room.previewStatus ? (ja?"戻る":"Back") : copy.viewScreen}/>
-        </> : <Showcase {...{room,theme,tour,grid,paused,setPaused,switching}} lang={language} screens={gallery}
-          suspended={!!overlay} open={setOverlay} details={()=>show("overview")}
+        </> : <Showcase {...{room,theme,tour,grid,paused,setPaused,switching,bookmark}} lang={language} screens={gallery}
+          transferRef={layoutTransfer} suspended={!!overlay} open={setOverlay} details={()=>show("overview")}
           toggleGrid={()=>{if(grid) setPaused(false); setGridMode(!grid);}}/>}
         {switching && <canvas className="projection-transfer" aria-hidden="true" ref={canvas}/>}
         <nav className="signal-nav" aria-label={label}>
@@ -328,7 +354,7 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
         </nav>
       </section>
       {overlay==="list" && <AppMenu rooms={rooms} current={rooms[active]} lang={language}
-        copy={copy} languagePath={roomPath(copy.alternateLanguage,rooms[active].slug,flight ? flight.target.view : view)} choose={choose}
+        copy={copy} languagePath={roomPath(copy.alternateLanguage,rooms[active].slug,activeView)} choose={choose}
         close={()=>setOverlay(null)}/>}
       {(overlay?.index || overlay?.screen!=null) &&
         <ShowcaseViewer room={room} screens={gallery} chapters={tour.chapters} lang={language}

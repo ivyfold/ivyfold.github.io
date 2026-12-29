@@ -148,7 +148,7 @@ function room(node, kind, next) {
   return {boxes,screens,elements:[host,...shells,...screens],selector,host};
 }
 
-function switchApps(t,from,to,direction,{reduced=false}={}) {
+function switchApps(t,from,to,direction,{reduced=false,toColor="#fed083"}={}) {
   const sim=stage(t,reduced);
   const old=room(sim.node,from,false), incoming=room(sim.node,to,true);
   let current=old, swaps=0;
@@ -160,16 +160,19 @@ function switchApps(t,from,to,direction,{reduced=false}={}) {
     for(const screen of old.screens) outgoingClips.push(screen.style["--wipe"]);
     current=incoming;
   };
-  const animation=createAppTransfer(sim.canvas,"#acfaff","#fed083",direction,swap,sim.finish);
+  const animation=createAppTransfer(sim.canvas,"#acfaff",toColor,direction,swap,sim.finish);
   return {...sim,old,incoming,outgoingClips,swapped:()=>swaps,cleanup:()=>sim.cleanup(animation,[...old.elements,...incoming.elements])};
 }
 
-for(const [from,to,direction] of [
+for(const [from,to,direction,toColor="#fed083"] of [
   ["story","story",1],["grid","grid",-1],["grid","grid",1],
   ["grid","detail",1],["detail","grid",-1],["detail","detail",1],
+  ["story","detail",1,"#acfaff"],["detail","story",-1,"#acfaff"],
+  ["grid","detail",1,"#acfaff"],["detail","grid",-1,"#acfaff"],
 ]) {
-  test("app change from "+from+" to "+to+" in direction "+direction+" lands at the new positions",t=>{
-    const sim=switchApps(t,from,to,direction);
+  const sameApp=toColor==="#acfaff";
+  test((sameApp ? "same app from " : "app change from ")+from+" to "+to+" in direction "+direction+" lands at the new positions",t=>{
+    const sim=switchApps(t,from,to,direction,{toColor});
     const start=sim.points();
     assert.equal(sim.color(),"#acfaff");
     checkPoints(start,sim.old.boxes);
@@ -179,6 +182,7 @@ for(const [from,to,direction] of [
     while(!sim.finished()) {
       const before=sim.swapped();
       const points=sim.step();
+      if(sameApp) assert.equal(sim.color(),"#acfaff");
       if(!before && sim.swapped()) {
         for(const screen of sim.incoming.screens) assert.match(screen.style["--wipe"],hidden);
       }
@@ -192,7 +196,7 @@ for(const [from,to,direction] of [
     assert.equal(sim.swapped(),1);
     assert.equal(sim.finished(),1);
     for(const clip of sim.outgoingClips) assert.match(clip,hidden);
-    assert.equal(sim.color(),"#fed083");
+    assert.equal(sim.color(),toColor);
     const end=sim.points();
     checkPoints(end,sim.incoming.boxes);
     if(from==="grid" && to==="grid") {
@@ -286,4 +290,40 @@ test("a missing sprite context cannot leave a phone disabled",t=>{
   assert.equal(swapped,1);
   assert.equal(sim.finished(),1);
   sim.cleanup(motion,current.elements);
+});
+
+test("returning from details mid-flight remeasures the new grid even with an unchanged color",t=>{
+  const sim=stage(t), color="#acfaff";
+  const old=room(sim.node,"grid",false), detail=room(sim.node,"detail",true), back=room(sim.node,"grid",true);
+  let current=old;
+  sim.canvas.parentElement={querySelector:s=>s===current.selector ? current.host : null};
+  const motion=createAppTransfer(sim.canvas,color,color,1,()=>{
+    for(const screen of current.screens) assert.match(screen.style["--wipe"],hidden);
+    current=current===old ? detail : back;
+  },sim.finish);
+  while(current===old) sim.step();
+  sim.step();
+  motion.redirect(color);
+  while(!sim.finished()) sim.step();
+  assert.equal(current.selector,back.selector);
+  assert.equal(sim.finished(),1);
+  checkPoints(sim.points(),back.boxes);
+  for(const screen of back.screens) assert.match(screen.style["--wipe"],visible);
+  sim.cleanup(motion,[...old.elements,...detail.elements,...back.elements]);
+});
+
+test("switching to taller details refits the canvas before measuring the phone without a resize event",t=>{
+  const sim=stage(t), story=room(sim.node,"story",false), detail=room(sim.node,"detail",true);
+  let current=story;
+  sim.canvas.parentElement={querySelector:s=>s===current.selector ? current.host : null};
+  const motion=createAppTransfer(sim.canvas,"#acfaff","#acfaff",1,()=>{
+    current=detail;
+    sim.canvas.getBoundingClientRect=sim.node({x:400,y:360,w:800,h:800}).getBoundingClientRect;
+  },sim.finish);
+  assert.equal(sim.canvas.height,640);
+  sim.step(Number.MAX_SAFE_INTEGER);
+  assert.equal(sim.canvas.height,800);
+  // The enlarged canvas starts 40px higher, so the local landing point moves down.
+  checkPoints(sim.points(),detail.boxes.map(box=>({...box,y:box.y+40})));
+  sim.cleanup(motion,[...story.elements,...detail.elements]);
 });
