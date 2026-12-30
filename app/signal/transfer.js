@@ -1,13 +1,8 @@
 // Layout changes and app switches share the same particle field and timing.
 // Each point belongs to a fixed spot on both its source and destination.
-const duration = 1900;
+const duration = 1600;
 const handoff = .36;
-// A particle travels for 14% of the timeline on either side of the spin.
-const travel = .14;
 const spreadDelay = (index,count)=>.032*index/Math.max(1,count-1);
-const tilt = .46, pitch = .34;
-const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
-const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
 const tau = Math.PI * 2;
 const clamp = n => Math.min(1,Math.max(0,n));
 const smooth = n => n*n*(3-2*n);
@@ -32,6 +27,7 @@ export function lightPaths(hero, targets, origins) {
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     return seed/4294967296;
   }
+  const jitter=()=>random()+random()+random()-1.5;
   // Keep the same overall particle budget for a four-phone layout or a
   // longer list of thumbnails.
   const budget=Math.min(9000,Math.max(3400,Math.round(hero.h*17.6)));
@@ -44,22 +40,16 @@ export function lightPaths(hero, targets, origins) {
       const edge=j<count*.44;
       const [u,v]=phonePoint(random,edge);
       const [x,y]=phonePoint(random,edge);
-      // A uniform shell with two denser spirals. They turn with the shell,
-      // so the rotation stays legible even when thousands of points overlap.
-      const band=j%3===0;
-      const latitude=random()*2-1;
-      const longitude=band ? latitude*4.6+(j%2)*Math.PI+(random()-.5)*.41 : random()*tau;
-      const radius=1-.085*random()**2;
-      const ring=radius*Math.sqrt(1-latitude*latitude);
       const phase=random()*tau;
-      const scatter=hero.h*(.02+.12*random()**3);
+      const scatter=hero.h*(.018+.14*random()**3);
+      // Stagger the crossings through a soft focus. The first sparks fan
+      // out while the last ones are still arriving from the phone bezels.
       paths.push({
-        origin,box,u,v,x,y,edge,phase,band,
-        sx:ring*Math.cos(longitude), sy:radius*latitude, sz:ring*Math.sin(longitude),
-        // The bezel is last to dissolve and first to reappear. All points
-        // are on the sphere from handoff until 1-handoff.
-        start:handoff-travel-(edge ? .04*random() : .08*(.5-v)+.035*random()),
-        end:1-handoff+travel+(edge ? .04*random() : .08*(.5-y)+.035*random())+delay,
+        origin,box,u,v,x,y,edge,phase,
+        start:.22-(edge ? .04*random() : .08*(.5-v)+.035*random()),
+        pass:.5+.13*(random()-.5),
+        end:.78+(edge ? .04*random() : .08*(.5-y)+.035*random())+delay,
+        offsetX:.46*jitter(),offsetY:.21*jitter(),
         bendX:Math.cos(phase)*scatter,bendY:Math.sin(phase)*scatter,
         energy:random(),trail:j%13===0,
       });
@@ -89,12 +79,11 @@ function tint(ctx,color) {
   ctx.fillRect(0,0,32,32);
 }
 
-// Centre the sphere above the active projection, or inside the full-screen
-// viewer. Its position is independent of the incoming layout at the swap.
-function sphere(area,phones,crossing=false) {
+// Keep the focus stationary when the incoming phones replace the old layout.
+function focusPoint(area,phones,crossing=false) {
   const r=Math.min(area.width*.22,area.height*.18,190);
   // The app emblem moves across the stage on detail entry and return.
-  // Keep the ball below that path in portrait and to its right in landscape.
+  // Keep the light below that path in portrait and to its right in landscape.
   if (crossing) return area.width<=area.height
     ? {x:area.width*.5,y:area.height*.57,r}
     : {x:area.width*.74,y:area.height*.46,r};
@@ -105,55 +94,49 @@ function sphere(area,phones,crossing=false) {
   return {x:centre("x",area.width),y:centre("y",area.height),r};
 }
 
-function drawLight(ctx,lamp,paths,globe,t,color,direction=1) {
-  // Rotating the precomputed sphere in 3D keeps the front and back moving
-  // in opposite directions. All positions depend only on the shared clock.
-  const angle=direction*tau*3.7*(t-.5);
+function drawLight(ctx,lamp,paths,focus,t,color,direction=1) {
+  const {x:cx,y:cy,r}=focus;
+  // A slight twist carries the particles through the centre with no pause.
+  // Drive it from the same clock so reversing retraces every path.
+  const angle=direction*tau*1.27*(t-.5)-.42;
   const sin=Math.sin(angle), cos=Math.cos(angle);
   const strength=ramp(t,0,.085)*(1-ramp(t,.89,1));
   const size=Math.max(1,paths[0].origin.h/450);
-  const leaving=t<.5;
-  const side=(leaving ? 1 : -1)*direction;
-  const spin=ramp(t,.15,handoff)*(1-ramp(t,1-handoff,.85));
-  const {x:cx,y:cy,r}=globe;
+  // Keep individual sparks visible when several screens feed the same point.
   const scale=r/100*Math.sqrt(5000/paths.length);
   ctx.beginPath();
   for (const p of paths) {
-    const phone=leaving ? p.origin : p.box;
-    const px=phone.x+(leaving ? p.u : p.x)*phone.w;
-    const py=phone.y+(leaving ? p.v : p.y)*phone.h;
-    const f=smooth(clamp((leaving ? t-p.start : p.end-t)/travel));
+    const incoming=t<p.pass;
+    const phone=incoming ? p.origin : p.box;
+    const px=phone.x+(incoming ? p.u : p.x)*phone.w;
+    const py=phone.y+(incoming ? p.v : p.y)*phone.h;
+    const f=incoming ? ramp(t,p.start,p.pass) : 1-ramp(t,p.pass,p.end);
     const arc=4*f*(1-f);
-
-    const rx=p.sx*cos+p.sz*sin, rz=p.sz*cos-p.sx*sin;
-    const ry=p.sy*cosPitch+rz*sinPitch;
-    const depth=rz*cosPitch-p.sy*sinPitch;
-    const gx=cx+r*(rx*cosTilt+ry*sinTilt);
-    const gy=cy+r*(ry*cosTilt-rx*sinTilt);
-    const bx=p.bendX-side*(py-cy)*.21, by=p.bendY+side*(px-cx)*.21;
-    const x=mix(px,gx,f)+arc*bx;
-    const y=mix(py,gy,f)+arc*by;
+    const side=(incoming ? 1 : -1)*direction;
+    const ox=r*(p.offsetX*cos-p.offsetY*sin);
+    const oy=r*(p.offsetX*sin+p.offsetY*cos);
+    const bx=p.bendX-side*(py-cy)*.22, by=p.bendY+side*(px-cx)*.22;
+    const x=mix(px,cx+ox,f)+arc*bx;
+    const y=mix(py,cy+oy,f)+arc*by;
 
     const pulse=.78+.22*Math.sin(p.phase+15*t);
-    const atRest=leaving ? (p.edge ? .34 : .18) : (p.edge ? .95 : .55);
-    const front=.5+.5*depth;
-    const light=(.16+.84*front*front)*(p.band ? 1.35 : .72);
-    ctx.globalAlpha=clamp(strength*pulse*(.35+.65*p.energy)*(mix(atRest,light,f)+.35*arc));
+    const atRest=incoming ? (p.edge ? .34 : .18) : (p.edge ? .95 : .55);
+    const light=.12+.23*p.energy*p.energy;
+    ctx.globalAlpha=strength*pulse*(.35+.65*p.energy)*(mix(atRest,light,f)+.26*arc);
     const base=(phone.h<100 ? .63 : size)*(1.6+p.energy*1.65);
-    const glow=scale*(1.8+p.energy*2.3+front*1.4);
-    const dot=mix(base,glow,f)+arc+(p.energy>.985 ? 2.6 : 0);
+    const glow=scale*(1.45+p.energy*1.55);
+    const dot=mix(base,glow,f)+.75*arc+(p.energy>.985 ? 2.2 : 0);
     ctx.drawImage(lamp,x-dot,y-dot,dot*2,dot*2);
-    if (p.trail && (arc || spin)) {
-      // Follow the tangent of the flight, then the visible rotating surface.
-      const length=arc*.034*(leaving ? 1 : -1);
-      const sweep=spin*direction*r*.16*front;
-      const dx=length*(gx-px+(4-8*f)*bx)+sweep*(rz*cosTilt-rx*sinPitch*sinTilt);
-      const dy=length*(gy-py+(4-8*f)*by)-sweep*(rz*sinTilt+rx*sinPitch*cosTilt);
+    if (p.trail && f>0) {
+      const length=arc*.04*(incoming ? 1 : -1);
+      const sweep=f*direction*.12;
+      const dx=length*(cx+ox-px+(4-8*f)*bx)-sweep*oy;
+      const dy=length*(cy+oy-py+(4-8*f)*by)+sweep*ox;
       ctx.moveTo(x,y);
       ctx.lineTo(x-dx,y-dy);
     }
   }
-  ctx.globalAlpha=strength*mix(.46,.32,spin);
+  ctx.globalAlpha=strength*.31;
   ctx.strokeStyle=color;
   ctx.lineWidth=.8*size;
   ctx.stroke();
@@ -269,7 +252,7 @@ function connectPhones(stage,canvas,color,finish,story,dialog) {
   const from=story ? [storyPhone(story,bounds)] : projections(stage,bounds);
   const to=dialog ? viewerPhones(dialog,bounds) : projections(stage,bounds);
   const source=from[0].box;
-  const globe=sphere(area,dialog ? null : from);
+  const focus=focusPoint(area,dialog ? null : from);
   const lamp=ctx && sprite(color);
   // The first four list items follow tour order. Additional streams split
   // from those phones, or all converge on a single enlarged preview.
@@ -296,7 +279,7 @@ function connectPhones(stage,canvas,color,finish,story,dialog) {
       group?.style.setProperty("--beam",ramp(t,.62+delay,.81+delay));
       group?.style.setProperty("--labels",ramp(t,.78+delay,.94+delay));
     }
-    drawLight(ctx,lamp,paths,globe,t,color);
+    drawLight(ctx,lamp,paths,focus,t,color);
   }
   function tick(now) {
     const delta=Math.max(0,now-last)/duration;
@@ -374,7 +357,7 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
   const origins=Array.from({length:4},(_,i)=>phones[i%phones.length].box);
   const targets=origins.map(box=>({...box}));
   const paths=ctx && lightPaths(source,targets,origins);
-  const globe=sphere(area,phones,!!copy);
+  const focus=focusPoint(area,phones,!!copy);
   const lamp=ctx && sprite(fromColor);
   let color=fromColor;
 
@@ -440,7 +423,7 @@ export function createAppTransfer(canvas,fromColor,toColor,direction,swap,finish
       tint(lamp.getContext("2d"),color);
     }
     paintScreens(position,color);
-    drawLight(ctx,lamp,paths,globe,position,color,direction);
+    drawLight(ctx,lamp,paths,focus,position,color,direction);
     if (position===1) complete();
     else request=requestAnimationFrame(tick);
   }

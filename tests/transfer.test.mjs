@@ -412,39 +412,41 @@ test("a scrolled index returns light only from the visible parts of the list",t=
   sim.cleanup();
 });
 
-// Measure the projected sphere independently of its placement in the room.
-function sphere(points,height) {
-  const xs=points.map(([x])=>x), ys=points.map(([,y])=>y);
-  const cx=(Math.max(...xs)+Math.min(...xs))/2, cy=(Math.max(...ys)+Math.min(...ys))/2;
-  const radius=Math.max(...xs)-cx;
-  assert.ok(radius>height*.08 && radius<height*.25,"one compact, visible ball");
-  const unit=points.map(([x,y])=>[(x-cx)/radius,(y-cy)/radius]);
-  assert.ok(unit.every(([x,y])=>Math.hypot(x,y)<1.12),"all streams converge inside the same circle");
-  assert.ok(unit.some(([,y])=>Math.abs(y)>.9),"the sphere is round");
-  assert.ok(unit.some(([x,y])=>Math.hypot(x,y)<.4),"particles also cover the face");
-  return unit;
+// Measure the bulk of the light about its own centre. A few trailing sparks
+// can still be on their way without defining the size of the whole cloud.
+function distribution(points) {
+  const cx=points.reduce((sum,[x])=>sum+x,0)/points.length;
+  const cy=points.reduce((sum,[,y])=>sum+y,0)/points.length;
+  const radii=points.map(([x,y])=>Math.hypot(x-cx,y-cy)).sort((a,b)=>a-b);
+  return {cx,cy,spread:radii[Math.ceil(points.length*.8)-1]};
 }
 
-for(const [name,setup,forward] of [
-  ["tour to grid",mount,true],["grid to tour",mount,false],
-  ["grid to index",t=>viewer(t,"grid",7),true],["index to grid",t=>viewer(t,"grid",7),false],
+for(const [name,setup,forward,centre] of [
+  ["tour to grid",mount,true,hero],["grid to tour",mount,false,hero],
+  ["grid to index",t=>viewer(t,"grid",7),true,{x:400,y:320}],
+  ["index to grid",t=>viewer(t,"grid",7),false,{x:400,y:320}],
   ["app switch",t=>switchApps(t,"grid","grid",1)],
   ["detail return",t=>switchApps(t,"detail","story",-1,{toColor:"#acfaff"})],
 ]) {
-  test(name+" gathers and spins as a single sphere before rebuilding",t=>{
+  test(name+" briefly gathers the light at one centre before rebuilding",t=>{
     const sim=setup(t);
     sim.aim?.(forward);
     const count=sim.points().length;
-    const first=sim.step(840);
-    const a=sphere(first,sim.canvas.height), b=sphere(sim.step(100),sim.canvas.height);
-    assert.equal(a.length,count);
-    assert.equal(b.length,count);
-    // Cross products exclude simple expansion, contraction and translation.
-    const turning=a.filter(([x,y],i)=>Math.abs(x*b[i][1]-y*b[i][0])>.08);
-    assert.ok(turning.length>count/4,"particles travel around the centre");
+    const before=sim.step(500), entering=sim.step(260), middle=sim.step(40);
+    const leaving=sim.step(40), after=sim.step(260);
+    for(const frame of [before,entering,middle,leaving,after]) assert.equal(frame.length,count);
+    const {cx,cy,spread:core}=distribution(middle);
+    if(centre) assert.ok(Math.hypot(cx-centre.x,cy-centre.y)<12,"light meets at the centre of the projection");
+    assert.ok(core<=60,"at least 80% of the light gathers within 60px on the 800×640 stage");
+    assert.ok(distribution(before).spread>core*1.4 && distribution(after).spread>core*1.4,"light converges then fans out");
+    for(const frame of [entering,leaving]) {
+      const moving=frame.filter(([x,y],i)=>Math.hypot(x-middle[i][0],y-middle[i][1])>.5);
+      assert.ok(moving.length>count/4,"particles keep moving through the centre");
+    }
     if(sim.aim) {
       sim.aim(!forward);
-      checkRetrace(first,sim.step(100));
+      checkRetrace(middle,sim.step(300));
+      checkRetrace(before,sim.step(300));
     }
     sim.cleanup();
   });
