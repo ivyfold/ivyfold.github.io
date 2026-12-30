@@ -212,14 +212,14 @@ function storyPhone(story,bounds) {
 }
 
 export function createTransfer(story,canvas,color,finish) {
-  return connectPhones(story.parentElement,canvas,color,finish,story,null);
+  return connectPhones(story.parentElement,canvas,color,finish,{story});
 }
 
 function viewerPhones(dialog,bounds) {
   const list=dialog.querySelector(".showcase-index ul");
   const clip=list && bounds(list);
   const phones=[];
-  for (const phone of dialog.querySelectorAll(".showcase-row img, .showcase-device")) {
+  for (const phone of dialog.querySelectorAll("[data-projection-screen]")) {
     const box=bounds(phone);
     // Measure again on close. A short viewport may show only part of a row.
     if (clip) {
@@ -235,12 +235,16 @@ function viewerPhones(dialog,bounds) {
 }
 
 export function createViewerTransfer(stage,dialog,canvas,color,finish) {
-  return connectPhones(stage,canvas,color,finish,null,dialog);
+  return connectPhones(stage,canvas,color,finish,{dialog});
+}
+
+export function createIndexTransfer(index,preview,canvas,color,finish) {
+  return connectPhones(null,canvas,color,finish,{index,dialog:preview});
 }
 
 // Both layouts exist at the same time. Reversing the clock carries each
 // particle back to its original position, including during an early close.
-function connectPhones(stage,canvas,color,finish,story,dialog) {
+function connectPhones(stage,canvas,color,finish,{story,dialog,index}) {
   let position, destination, request, last, finished=false;
   function complete() {
     if (finished) return;
@@ -249,27 +253,32 @@ function connectPhones(stage,canvas,color,finish,story,dialog) {
     finish(!!destination);
   }
   const {ctx,bounds,clear,release,preference,area}=surface(canvas,complete);
-  const from=story ? [storyPhone(story,bounds)] : projections(stage,bounds);
+  const from=index ? viewerPhones(index,bounds) : story ? [storyPhone(story,bounds)] : projections(stage,bounds);
   const to=dialog ? viewerPhones(dialog,bounds) : projections(stage,bounds);
-  const source=from[0].box;
+  const source=from[0]?.box;
   const focus=focusPoint(area,dialog ? null : from);
   const lamp=ctx && sprite(color);
   // The first four list items follow tour order. Additional streams split
   // from those phones, or all converge on a single enlarged preview.
-  const streams=to.length ? Math.max(4,to.length) : 0;
+  const streams=source && to.length ? Math.max(from.length,to.length) : 0;
   const targets=Array.from({length:streams},(_,i)=>to[i%to.length].box);
   const origins=dialog ? targets.map((_,i)=>from[i%from.length].box) : null;
-  const paths=lamp && to.length && lightPaths(source,targets,origins);
+  const paths=lamp && streams && lightPaths(source,targets,origins);
 
   function draw(t) {
     clear();
     for (const {phone,group,box} of from) {
-      group.style.setProperty("--labels",1-ramp(t,0,.17));
-      group.style.setProperty("--beam",1-ramp(t,.04,.32));
+      group?.style.setProperty("--labels",1-ramp(t,0,.17));
+      group?.style.setProperty("--beam",1-ramp(t,.04,.32));
       reveal(ctx,phone,box,ramp(t,.035,.195),color);
     }
+    // The room stays dimmed while switching panels inside the same dialog.
+    if (index) {
+      index.style.setProperty("--panel",1-ramp(t,.22,.42));
+      index.style.setProperty("--captions",1-ramp(t,.06,.27));
+    }
     if (dialog) {
-      dialog.style.setProperty("--veil",ramp(t,.22,.62));
+      if (!index) dialog.style.setProperty("--veil",ramp(t,.22,.62));
       dialog.style.setProperty("--panel",ramp(t,.58,.78));
       dialog.style.setProperty("--captions",ramp(t,.73,.94));
     }
@@ -311,7 +320,9 @@ function connectPhones(stage,canvas,color,finish,story,dialog) {
         group?.style.removeProperty("--beam");
         group?.style.removeProperty("--labels");
       }
-      for (const key of ["--veil","--panel","--captions"]) dialog?.style.removeProperty(key);
+      for (const panel of [index,dialog]) {
+        for (const key of ["--veil","--panel","--captions"]) panel?.style.removeProperty(key);
+      }
     },
   };
 }

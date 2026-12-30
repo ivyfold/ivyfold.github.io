@@ -12,7 +12,7 @@ import "./Showcase.css";
 function ScreenGrid({chapters, screens, open, ja, moving}) {
   return <div id="gallery" inert={moving} role="group" aria-label={ja?"主な4画面":"Four key screens"}>
     {chapters.map(({screen,title,gridTitle,action,gridAction})=>
-      <button type="button" className="entry" key={screen} onClick={()=>open({screen})} aria-haspopup="dialog">
+      <button type="button" className="entry" key={screen} onClick={event=>open({screen,trigger:event.currentTarget})} aria-haspopup="dialog">
         <span className="pod">
           <span className="signal-emitter" aria-hidden="true"><i/><i/><i/><i/></span>
           <span className="signal-phone"><span className="signal-glass">
@@ -110,7 +110,7 @@ export default function Showcase({room, theme, screens, tour, lang, grid, toggle
         <div className="lightshaft" aria-hidden="true"/>
         <div id="well" aria-hidden="true"><div className="disc"><i/><i/><i/></div></div>
         <button type="button" id="hero" aria-label={preview?room.name:tour.chapters[0].title}
-          aria-haspopup={preview?undefined:"dialog"} onClick={()=>preview?details():open(clock.current.current())}>
+          aria-haspopup={preview?undefined:"dialog"} onClick={event=>preview?details():open({...clock.current.current(),trigger:event.currentTarget})}>
           <span id="chassis">
             <span className="wire"/>
             <span className="panel">

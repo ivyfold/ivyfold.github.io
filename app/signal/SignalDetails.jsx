@@ -1,17 +1,18 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Local screenshots in the static export. */
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useRef } from "react";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { asset, guideLinks } from "../museum/museum.js";
+import useProjectionDialog from "./useProjectionDialog";
 import "./SignalDetails.css";
 
 const number = i => String(i).padStart(2, "0");
 
-function ScreenControls({ screens, frame, setFrame, lang }) {
+function ScreenControls({ screens, frame, setFrame, lang, moving }) {
   const prev = (frame + screens.length - 1) % screens.length;
   const next = (frame + 1) % screens.length;
-  return <div className="signal-pager">
+  return <div className="signal-pager" inert={moving}>
     <button type="button" aria-label={lang === "ja" ? "前の画面" : "Previous screen"} onClick={()=>setFrame(prev)}>
       <ChevronLeft size={20}/>
     </button>
@@ -22,25 +23,22 @@ function ScreenControls({ screens, frame, setFrame, lang }) {
   </div>;
 }
 
-export function Magnifier({screen, onClose, ...controls}) {
-  const ref = useRef(null);
+export function Magnifier({screen, onClose, stageRef, light, trigger, ...controls}) {
   const touch = useRef(null);
-  useLayoutEffect(()=>{
-    const dialog = ref.current;
-    if (!dialog.open) dialog.showModal();
-  },[]);
-  const move = delta => controls.setFrame((controls.frame+delta+controls.screens.length)%controls.screens.length);
-  return <dialog className="signal-magnifier" ref={ref} aria-label={screen.alt} onClose={onClose}
+  const {dialogProps,canvas,moving,close}=useProjectionDialog({stageRef,light,trigger,onClose});
+  function move(delta) {
+    if (!moving) controls.setFrame((controls.frame+delta+controls.screens.length)%controls.screens.length);
+  }
+  return <dialog className="signal-magnifier" {...dialogProps} aria-label={screen.alt}
       onKeyDown={e=>{
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
           move(e.key === "ArrowLeft" ? -1 : 1);
         }
-      }}
-      onClick={e=>{ if(e.target===e.currentTarget) ref.current.close(); }}>
+      }}>
     <button className="signal-zoom-close" type="button" aria-label={controls.lang==="ja"?"閉じる":"Close"}
-      onClick={()=>ref.current.close()}><X/></button>
-    <img src={screen.src} alt={screen.alt} draggable="false"
+      onClick={close}><X/></button>
+    <img data-projection-screen="" inert={moving} src={screen.src} alt={screen.alt} draggable="false"
       onPointerDown={e=>{
         if(!e.isPrimary) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -54,7 +52,8 @@ export function Magnifier({screen, onClose, ...controls}) {
         const dx=e.clientX-x;
         if(Math.abs(dx)>Math.max(32,Math.abs(e.clientY-y)*1.3)) move(dx<0 ? 1 : -1);
       }}/>
-    <ScreenControls {...controls}/>
+    <ScreenControls {...controls} moving={moving}/>
+    {moving && <canvas className="projection-transfer" ref={canvas} aria-hidden="true"/>}
   </dialog>;
 }
 

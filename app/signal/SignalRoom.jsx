@@ -145,7 +145,8 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
   const nextTheme=themes[rooms[active].slug];
   const ja=language==="ja";
   const label=ja ? "アプリ一覧" : "All apps";
-  const zoom=()=>setOverlay("zoom");
+  const zoom=event=>setOverlay({zoom:true,trigger:event.currentTarget});
+  const viewer=!!overlay?.index || overlay?.screen!=null;
   const advance=step=>setFrame(i=>(i+step+screens.length)%screens.length);
 
   // Enter the detail once. Switching sections updates that history entry so
@@ -179,8 +180,8 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
     history.replaceState(null,"",roomPath(language,slug,null));
     navigate({selected:active,view:null});
   }
-  function inspectPhone() {
-    if(view==="screens") return zoom();
+  function inspectPhone(event) {
+    if(view==="screens") return zoom(event);
     if(view && !product) return closeDetails();
     if(view==="features" && shot) setFrame(featureFrame);
     show("screens");
@@ -337,10 +338,10 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
         {view ? <>
           <SignalDetails key={"detail-"+room.id} {...{room,product,pendingSummary,copy,view,show,screens,frame,setFrame,feature,
             setFeature,openGuide,zoom,headingRef,switching}} lang={language}/>
-          <Phone switching={switching} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
+          <Phone switching={switching || !!overlay?.zoom} room={room} inspect={inspectPhone} shot={shot ?? cover} magnify={view==="screens"}
             label={view==="screens" ? (ja?"拡大する":"Enlarge") : room.previewStatus ? (ja?"戻る":"Back") : copy.viewScreen}/>
         </> : <Showcase {...{room,theme,tour,grid,paused,setPaused,switching,bookmark}} lang={language} screens={gallery}
-          transferRef={layoutTransfer} collecting={!!overlay?.index} suspended={!!overlay} open={setOverlay} details={()=>show("overview")}
+          transferRef={layoutTransfer} collecting={viewer} suspended={!!overlay} open={setOverlay} details={()=>show("overview")}
           toggleGrid={()=>{if(grid) setPaused(false); setGridMode(!grid);}}/>}
         {switching && <canvas className="projection-transfer" aria-hidden="true" ref={canvas}/>}
         <nav className="signal-nav" aria-label={label}>
@@ -360,10 +361,11 @@ export default function SignalRoom({language, initialDetail="", profiles, docume
       {overlay==="list" && <AppMenu rooms={rooms} current={rooms[active]} lang={language}
         copy={copy} languagePath={roomPath(copy.alternateLanguage,rooms[active].slug,activeView)} choose={choose}
         close={()=>setOverlay(null)}/>}
-      {(overlay?.index || overlay?.screen!=null) &&
+      {viewer &&
         <ShowcaseViewer room={room} screens={gallery} chapters={tour.chapters} lang={language}
           stageRef={stageRef} light={theme.light} initial={overlay} onClose={()=>setOverlay(null)}/>}
-      {overlay==="zoom" && <Magnifier screen={shot} lang={language} {...{screens,frame,setFrame}}
+      {overlay?.zoom && <Magnifier screen={shot} lang={language} {...{screens,frame,setFrame,stageRef}}
+        trigger={overlay.trigger} light={theme.light}
         onClose={()=>setOverlay(null)}/>}
       {overlay?.kind && <div className="signal-detail-guide">
         <GuideDialog appName={room.name} title={overlay.label} closeLabel={copy.closeGuide}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lightPaths, createTransfer, createAppTransfer, createViewerTransfer } from "../app/signal/transfer.js";
+import { lightPaths, createTransfer, createAppTransfer, createViewerTransfer, createIndexTransfer } from "../app/signal/transfer.js";
 
 const hero={x:400,y:320,w:160,h:340};
 const targets=columns=>Array.from({length:4},(_,i)=>({
@@ -335,30 +335,45 @@ test("switching to taller details refits the canvas before measuring the phone w
   sim.cleanup(motion,[...story.elements,...detail.elements]);
 });
 
-function viewer(t,kind,count,clip) {
-  const sim=stage(t), source=room(sim.node,kind,false);
-  const host={querySelector:s=>s===source.selector ? source.host : null};
+function viewerPanel(node,count,clip) {
   const boxes=count===1 ? [{...hero,x:550}] :
     Array.from({length:count},(_,i)=>({x:440,y:70+i*82,w:30,h:65}));
-  const screens=boxes.map(sim.node), dialog=sim.node(), results=[];
-  dialog.querySelector=s=>s===".showcase-index ul" && clip ? sim.node(clip) : null;
-  dialog.querySelectorAll=s=>s===".showcase-row img, .showcase-device" ? screens : [];
-  const motion=createViewerTransfer(host,dialog,sim.canvas,"#acfaff",open=>{
+  const screens=boxes.map(node), host=node();
+  host.querySelector=s=>s===".showcase-index ul" && clip ? node(clip) : null;
+  host.querySelectorAll=s=>s==="[data-projection-screen]" ? screens : [];
+  return {boxes,screens,host,elements:[host,...screens]};
+}
+
+function viewer(t,kind,count,clip) {
+  const sim=stage(t), results=[], index=kind==="index";
+  const source=index ? viewerPanel(sim.node,count,clip) : room(sim.node,kind,false);
+  const target=viewerPanel(sim.node,index ? 1 : count,index ? null : clip);
+  const host=index ? source.host : {querySelector:s=>s===source.selector ? source.host : null};
+  const transfer=index ? createIndexTransfer : createViewerTransfer;
+  const motion=transfer(host,target.host,sim.canvas,"#acfaff",open=>{
     results.push(open);
     sim.finish();
   });
   function check(open) {
-    for(const key of ["--veil","--panel","--captions"]) assert.equal(dialog.style[key],Number(open));
-    checkPoints(sim.points(),open ? boxes : source.boxes);
+    assert.equal(target.host.style["--veil"],index ? undefined : Number(open));
+    for(const key of ["--panel","--captions"]) {
+      if(index) assert.equal(source.host.style[key],Number(!open));
+      assert.equal(target.host.style[key],Number(open));
+    }
+    checkPoints(sim.points(),open ? target.boxes : source.boxes);
     for (const screen of source.screens) assert.match(screen.style["--wipe"],open ? hidden : visible);
-    for (const screen of screens) assert.match(screen.style["--wipe"],open ? visible : hidden);
+    for (const screen of target.screens) assert.match(screen.style["--wipe"],open ? visible : hidden);
   }
-  return {...sim,aim:motion.aim,check,results,cleanup:()=>sim.cleanup(motion,[dialog,...screens,...source.elements])};
+  return {...sim,aim:motion.aim,check,results,cleanup:()=>sim.cleanup(motion,[...target.elements,...source.elements])};
 }
 
-for (const [kind,count] of [["story",5],["detail",6],["story",7],["grid",7],["grid",1],["detail",1]]) {
+for (const [kind,count] of [
+  ["story",5],["detail",6],["story",7],["grid",7],["story",1],["grid",1],["detail",1],
+  ["index",5],["index",6],["index",7],
+]) {
   for (const open of [true,false]) {
-    test(kind+" and the "+count+"-screen viewer: "+(open ? "open" : "close")+" lands on every destination",t=>{
+    const name=kind==="index" ? count+" thumbnails and the preview" : kind+" and the "+count+"-screen viewer";
+    test(name+": "+(open ? "open" : "close")+" lands on every destination",t=>{
       const sim=viewer(t,kind,count);
       sim.aim(open);
       sim.check(!open);
@@ -371,14 +386,16 @@ for (const [kind,count] of [["story",5],["detail",6],["story",7],["grid",7],["gr
   }
 }
 
-test("reversing the viewer mid-flight retraces the light and finishes only the requested direction",t=>{
-  const sim=viewer(t,"grid",7);
-  reverseFlight(sim);
-  sim.step(Number.MAX_SAFE_INTEGER);
-  sim.check(false);
-  assert.deepEqual(sim.results,[false]);
-  sim.cleanup();
-});
+for (const kind of ["grid","index"]) {
+  test("reversing the viewer from "+kind+" mid-flight retraces the light and finishes only the requested direction",t=>{
+    const sim=viewer(t,kind,7);
+    reverseFlight(sim);
+    sim.step(Number.MAX_SAFE_INTEGER);
+    sim.check(false);
+    assert.deepEqual(sim.results,[false]);
+    sim.cleanup();
+  });
+}
 
 test("disposing an opening viewer cancels its frame and removes all staged styles",t=>{
   const sim=viewer(t,"grid",1);
@@ -401,16 +418,18 @@ test("viewer resize settles the current direction",t=>{
   sim.cleanup();
 });
 
-test("a scrolled index returns light only from the visible parts of the list",t=>{
-  const sim=viewer(t,"grid",7,{x:440,y:315,w:220,h:200});
-  sim.aim(false);
-  const rows=sim.points().map(([,y])=>y);
-  assert.ok(Math.min(...rows)>=215 && Math.max(...rows)<=415);
-  for(const center of [234,316,398]) assert.ok(rows.some(y=>Math.abs(y-center)<20));
-  sim.step(Number.MAX_SAFE_INTEGER);
-  assert.deepEqual(sim.results,[false]);
-  sim.cleanup();
-});
+for (const [kind,open,destination] of [["grid",false,"grid"],["index",true,"preview"]]) {
+  test("a scrolled index sends light to the "+destination+" only from visible parts of the list",t=>{
+    const sim=viewer(t,kind,7,{x:440,y:315,w:220,h:200});
+    sim.aim(open);
+    const rows=sim.points().map(([,y])=>y);
+    assert.ok(Math.min(...rows)>=215 && Math.max(...rows)<=415);
+    for(const center of [234,316,398]) assert.ok(rows.some(y=>Math.abs(y-center)<20));
+    sim.step(Number.MAX_SAFE_INTEGER);
+    assert.deepEqual(sim.results,[open]);
+    sim.cleanup();
+  });
+}
 
 // Measure the bulk of the light about its own centre. A few trailing sparks
 // can still be on their way without defining the size of the whole cloud.
@@ -425,6 +444,10 @@ for(const [name,setup,forward,centre] of [
   ["tour to grid",mount,true,hero],["grid to tour",mount,false,hero],
   ["grid to index",t=>viewer(t,"grid",7),true,{x:400,y:320}],
   ["index to grid",t=>viewer(t,"grid",7),false,{x:400,y:320}],
+  ...["story","grid","detail","index"].flatMap(kind=>{
+    const setup=t=>viewer(t,kind,kind==="index" ? 7 : 1);
+    return [[kind+" to preview",setup,true,hero],["preview to "+kind,setup,false,hero]];
+  }),
   ["app switch",t=>switchApps(t,"grid","grid",1)],
   ["detail return",t=>switchApps(t,"detail","story",-1,{toColor:"#acfaff"})],
 ]) {
